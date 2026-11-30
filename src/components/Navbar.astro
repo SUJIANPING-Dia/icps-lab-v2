@@ -12,6 +12,7 @@ const links = [
   { href: "/about", enHref: "/en/about", label: "關於 iCPS Lab", english: "About", match: "/about", enMatch: "/en/about" },
   { href: "/news", enHref: "/en/news", label: "最新消息", english: "News", match: "/news", enMatch: "/en/news" },
   { href: "/activities", enHref: "/en/activities", label: "活動花絮", english: "Events", match: "/activities", enMatch: "/en/activities" },
+  { href: "/space-3d", enHref: "/en/space-3d", label: "3D 導覽", english: "3D Tour", match: "/space-3d", enMatch: "/en/space-3d" },
   { href: "/videos", enHref: "/en/videos", label: "影音專區", english: "Media", match: "/videos", enMatch: "/en/videos" },
   { href: "/achievements", enHref: "/en/achievements", label: "成果榮譽", english: "Achievements", match: "/achievements", enMatch: "/en/achievements" },
   { href: "/members", enHref: "/en/members", label: "實驗室成員", english: "Members", match: "/members", enMatch: "/en/members" },
@@ -35,6 +36,7 @@ const languagePairs = [
   { zh: "/about", en: "/en/about" },
   { zh: "/news", en: "/en/news" },
   { zh: "/activities", en: "/en/activities" },
+  { zh: "/space-3d", en: "/en/space-3d" },
   { zh: "/videos", en: "/en/videos" },
   { zh: "/achievements", en: "/en/achievements" },
   { zh: "/members", en: "/en/members" },
@@ -72,7 +74,7 @@ const enHref = currentPair ? currentPair.en : detailPair ? detailPair.en : curre
       </a>
     </div>
 
-    <div class="hidden xl:flex flex-1 items-center justify-center gap-4 text-[13px] font-bold text-slate-600 min-w-0">
+    <div class="hidden xl:flex flex-1 items-center justify-center gap-2 text-[13px] font-bold text-slate-600 min-w-0">
       {links.map((link) => {
         const active = isActive(getMatch(link));
         return (
