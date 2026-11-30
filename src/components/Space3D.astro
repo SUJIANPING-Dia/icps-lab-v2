@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { exhibitZones, spaceExhibits } from "../data/spaceExhibits.ts";
 import Navbar from "./Navbar.astro";
 import Footer from "./Footer.astro";
 
@@ -9,6 +10,8 @@ interface Props {
 
 const { lang } = Astro.props;
 const isEnglish = lang === "en";
+const zoneOrder = ["entry", "central", "rear"] as const;
+const exhibitNumber = (id: number) => String(id).padStart(2, "0");
 const copy = isEnglish ? {
   title: "Exhibition Space 3D Tour",
   heading: "iCPS Lab Exhibition Space",
@@ -17,6 +20,12 @@ const copy = isEnglish ? {
   school: "Kaohsiung Municipal Kaohsiung Industrial High School",
   introEnd: ". Use the 3D tour below to explore the layout.",
   address: "No. 419, Jiangong Rd., Baozhu Vil., Sanmin Dist., Kaohsiung City, Taiwan",
+  draftNotice: "Under construction | Content incomplete",
+  exhibits: "Exhibit Preview",
+  exhibitsNote: "The exhibits are placeholders. Select a numbered marker or an item below for a preview.",
+  exhibitLabel: "Exhibit",
+  exhibitSample: "Sample exhibit",
+  closeExhibit: "Close",
   room: "Interactive 3D room model",
   views: "Viewing modes",
   orbit: "Orbit",
@@ -62,6 +71,12 @@ const copy = isEnglish ? {
   school: "高雄市立高雄高級工業職業學校",
   introEnd: "校內。你可以透過下方 3D 導覽查看場內配置。",
   address: "高雄市三民區寶珠里建工路419號",
+  draftNotice: "建置中｜資料均未完成",
+  exhibits: "作品預覽",
+  exhibitsNote: "目前為假資料示範。點選場景編號或下方作品可查看介紹。",
+  exhibitLabel: "作品",
+  exhibitSample: "假資料示範",
+  closeExhibit: "關閉",
   room: "房間 3D 互動模型",
   views: "觀看模式",
   orbit: "斜上",
@@ -103,6 +118,7 @@ const copy = isEnglish ? {
 ---
 
 <BaseLayout title={`${copy.title} | iCPS Lab`} description={copy.description} lang={isEnglish ? "en" : "zh-TW"}>
+  <p class="space-draft-banner">{copy.draftNotice}</p>
   <Navbar activePath={isEnglish ? "/en/space-3d" : "/space-3d"} lang={lang} />
   <main id="main-content" class="mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
     <section class="space-viewer" id="space-viewer" aria-label={copy.room} data-lang={lang}>
@@ -166,6 +182,24 @@ const copy = isEnglish ? {
           </div>
           <canvas id="room-canvas" tabindex="0" aria-label={copy.room} aria-describedby="view-hint">{copy.room}</canvas>
           <canvas id="layout-overlay" aria-hidden="true" hidden></canvas>
+          <div class="exhibit-markers" id="exhibit-markers">
+            {spaceExhibits.map((exhibit) => (
+              <button
+                class="exhibit-marker"
+                type="button"
+                hidden
+                data-exhibit-open={exhibit.id}
+                data-exhibit-x={exhibit.position[0]}
+                data-exhibit-y={exhibit.position[1]}
+                data-exhibit-z={exhibit.position[2]}
+                aria-label={copy.exhibitLabel + " " + exhibitNumber(exhibit.id) + " · " + exhibit[lang].title}
+                aria-haspopup="dialog"
+                aria-controls="exhibit-dialog"
+              >
+                <span aria-hidden="true">{exhibitNumber(exhibit.id)}</span>
+              </button>
+            ))}
+          </div>
           <p class="space-status" id="viewer-status" role="status">{copy.loading}</p>
           <noscript>
             <style is:inline>#viewer-status { display: none; }</style>
@@ -185,10 +219,40 @@ const copy = isEnglish ? {
         </p>
       </div>
     </section>
+
+    <section class="space-exhibits" aria-labelledby="space-exhibits-title">
+      <h2 id="space-exhibits-title" class="text-xl font-black text-slate-950 sm:text-2xl">{copy.exhibits}</h2>
+      <p class="mt-2 text-sm leading-relaxed text-slate-600">{copy.exhibitsNote}</p>
+      <div class="space-exhibit-zones">
+        {zoneOrder.map((zone) => (
+          <div class="space-exhibit-zone">
+            <h3>{exhibitZones[zone][lang]}</h3>
+            <ul class="space-exhibit-list">
+              {spaceExhibits.filter((exhibit) => exhibit.zone === zone).map((exhibit) => (
+                <li>
+                  <button
+                    type="button"
+                    data-exhibit-open={exhibit.id}
+                    data-exhibit-title={exhibit[lang].title}
+                    data-exhibit-description={exhibit[lang].description}
+                    data-exhibit-zone={exhibitZones[zone][lang]}
+                    aria-haspopup="dialog"
+                    aria-controls="exhibit-dialog"
+                  >
+                    <span class="exhibit-number">{exhibitNumber(exhibit.id)}</span>
+                    <span>{exhibit[lang].title}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
   </main>
   <Footer lang={lang} margin="auto" />
 
-  <dialog class="space-login" id="editor-login" aria-labelledby="editor-login-title" aria-describedby="editor-login-note">
+  <dialog class="space-dialog space-login" id="editor-login" aria-labelledby="editor-login-title" aria-describedby="editor-login-note">
     <form id="editor-login-form" method="dialog">
       <h2 id="editor-login-title">{copy.login}</h2>
       <p id="editor-login-note">{copy.loginNote}</p>
@@ -204,15 +268,35 @@ const copy = isEnglish ? {
     </form>
   </dialog>
 
+  <dialog class="space-dialog space-exhibit-dialog" id="exhibit-dialog" aria-labelledby="exhibit-dialog-title" aria-describedby="exhibit-dialog-description">
+    <p class="exhibit-sample">{copy.exhibitSample}</p>
+    <p class="exhibit-dialog-zone" id="exhibit-dialog-zone"></p>
+    <h2 id="exhibit-dialog-title"></h2>
+    <p class="exhibit-dialog-description" id="exhibit-dialog-description"></p>
+    <form class="space-actions" method="dialog">
+      <button class="primary-button" type="submit">{copy.closeExhibit}</button>
+    </form>
+  </dialog>
+
   <script is:inline type="module" src="/space-3d/viewer.js"></script>
 </BaseLayout>
 
 <style>
-  .space-viewer, .space-login {
+  .space-viewer, .space-dialog, .space-exhibits {
     --space-border: #cbd5e1;
     --space-accent: #1e40af;
     --space-text: #334155;
     --space-padded: clamp(.625rem, 2vw, 1.125rem);
+  }
+
+  .space-draft-banner {
+    border-bottom: 1px solid #dbeafe;
+    padding: .375rem 1rem;
+    background: #eff6ff;
+    color: #334155;
+    font-size: .8125rem;
+    line-height: 1.5;
+    text-align: center;
   }
 
   .space-header {
@@ -232,7 +316,7 @@ const copy = isEnglish ? {
     box-shadow: 0 12px 36px rgb(15 23 42 / .08);
   }
 
-  .space-viewer [hidden], .space-login [hidden] { display: none; }
+  .space-viewer [hidden], .space-dialog [hidden] { display: none; }
   .space-toolbar, .space-editor { padding: .625rem var(--space-padded); border-bottom: 1px solid var(--space-border); }
   .space-actions, .space-placement {
     display: flex;
@@ -263,7 +347,7 @@ const copy = isEnglish ? {
     background: #fff;
     box-shadow: 0 4px 14px rgb(15 23 42 / .12);
   }
-  :is(.space-viewer, .space-login) button {
+  :is(.space-viewer, .space-dialog) button {
     min-height: 2.75rem;
     padding: .4rem .65rem;
     border: 1px solid var(--space-border);
@@ -280,17 +364,17 @@ const copy = isEnglish ? {
     background: transparent;
   }
   .space-viewer .space-edit-button { border-color: #bfdbfe; color: var(--space-accent); }
-  :is(.space-viewer, .space-login) button:not(:disabled):hover { background: #e7effc; }
-  :is(.space-viewer, .space-login) button:is(.primary-button, [aria-pressed="true"]) {
+  :is(.space-viewer, .space-dialog) button:not(:disabled):hover { background: #e7effc; }
+  :is(.space-viewer, .space-dialog) button:is(.primary-button, [aria-pressed="true"]) {
     border-color: var(--space-accent);
     background: var(--space-accent);
     color: #fff;
   }
-  :is(.space-viewer, .space-login) button:is(.primary-button, [aria-pressed="true"]):not(:disabled):hover {
+  :is(.space-viewer, .space-dialog) button:is(.primary-button, [aria-pressed="true"]):not(:disabled):hover {
     background: #1e3a8a;
   }
-  :is(.space-viewer, .space-login) button:disabled { opacity: .55; cursor: default; }
-  :is(.space-viewer, .space-login) :is(button, canvas, input, select):focus-visible {
+  :is(.space-viewer, .space-dialog) button:disabled { opacity: .55; cursor: default; }
+  :is(.space-viewer, .space-dialog, .space-exhibits) :is(button, canvas, input, select):focus-visible {
     outline: 2px solid #2563eb;
     outline-offset: 2px;
   }
@@ -329,6 +413,36 @@ const copy = isEnglish ? {
   .space-stage canvas:focus-visible { outline-offset: -.25rem; }
   .space-stage canvas.is-dragging { cursor: grabbing; }
   #layout-overlay { z-index: 1; pointer-events: none; }
+  .exhibit-markers { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .space-viewer button.exhibit-marker {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: translate(-50%, -50%);
+    border: 0;
+    border-radius: 50%;
+    padding: 0;
+    background: transparent;
+    pointer-events: auto;
+  }
+  .space-viewer button.exhibit-marker[hidden] { display: none; }
+  .space-viewer button.exhibit-marker:not(:disabled):hover { background: transparent; }
+  .exhibit-marker span {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--space-accent);
+    box-shadow: 0 2px 6px rgb(15 23 42 / .28);
+    color: #fff;
+    font-size: .6875rem;
+    line-height: 1;
+  }
+  .exhibit-marker:is(:hover, :focus-visible) span { background: #1e3a8a; }
   .space-status {
     position: absolute;
     inset: 0;
@@ -359,7 +473,45 @@ const copy = isEnglish ? {
   .space-help { border-top: 1px solid var(--space-border); padding: .65rem var(--space-padded); color: var(--space-text); font-size: .875rem; }
   .touch-hint { display: none; }
 
-  .space-login {
+  .space-exhibits { margin-top: 1.75rem; }
+  .space-exhibit-zones { display: grid; gap: .75rem; margin-top: 1rem; }
+  .space-exhibit-zone {
+    min-width: 0;
+    border: 1px solid var(--space-border);
+    border-radius: .875rem;
+    padding: .75rem;
+    background: #fff;
+  }
+  .space-exhibit-zone h3 { padding: .125rem .5rem .5rem; color: #0f172a; font-size: .9375rem; font-weight: 800; }
+  .space-exhibit-list { display: grid; gap: .125rem; }
+  .space-exhibit-list button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: .625rem;
+    width: 100%;
+    min-height: 2.75rem;
+    border-radius: .5rem;
+    padding: .375rem .5rem;
+    color: var(--space-text);
+    font-size: .875rem;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: start;
+  }
+  .space-exhibit-list button:hover { background: #eff6ff; }
+  .exhibit-number {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: .375rem;
+    background: #eff6ff;
+    color: var(--space-accent);
+    font-size: .75rem;
+  }
+
+  .space-dialog {
     width: min(26rem, calc(100% - 2rem));
     max-height: calc(100vh - 2rem);
     margin: auto;
@@ -370,14 +522,30 @@ const copy = isEnglish ? {
     color: var(--space-text);
     box-shadow: 0 16px 48px rgb(15 23 42 / .20);
   }
-  .space-login::backdrop { background: rgb(15 23 42 / .62); }
+  .space-dialog::backdrop { background: rgb(15 23 42 / .62); }
   .space-login form, .space-login-field { display: grid; gap: .75rem; }
-  .space-login h2 { color: #0f172a; font-size: 1.25rem; font-weight: 800; }
-  .space-login p, .space-login-field { font-size: .9rem; }
-  .space-login .space-actions { justify-content: flex-end; }
+  .space-dialog h2 { color: #0f172a; font-size: 1.25rem; font-weight: 800; }
+  .space-dialog p, .space-login-field { font-size: .9rem; }
+  .space-dialog .space-actions { justify-content: flex-end; }
+  .space-exhibit-dialog { width: min(29rem, calc(100% - 2rem)); }
+  .space-exhibit-dialog .exhibit-sample {
+    width: fit-content;
+    border-radius: .375rem;
+    padding: .25rem .5rem;
+    background: #eff6ff;
+    color: var(--space-accent);
+    font-size: .75rem;
+    font-weight: 700;
+  }
+  .exhibit-dialog-zone { margin-top: .75rem; color: #475569; font-weight: 700; }
+  .exhibit-dialog-description { margin-top: .5rem; line-height: 1.65; }
+  .space-exhibit-dialog .space-actions { margin-top: 1rem; }
 
   @media (max-width: 640px) {
     .space-stage { height: clamp(19rem, 52vh, 29rem); }
+  }
+  @media (min-width: 768px) {
+    .space-exhibit-zones { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (pointer: coarse) {
     :is(.space-viewer, .space-login) :is(button, select, input) { min-height: 2.75rem; }

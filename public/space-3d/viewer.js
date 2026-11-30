@@ -2,6 +2,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { buildArchitecture } from './architecture.js';
 import { buildFurniture } from './furniture.js';
 import { createPlacement } from './placement.js';
+import { createExhibitTour } from './exhibit-tour.js';
 
 const english = document.getElementById('space-viewer').dataset.lang === 'en';
 const copy = english ? {
@@ -108,6 +109,7 @@ const canvas = document.getElementById('room-canvas');
 const status = document.getElementById('viewer-status');
 const zoomControls = document.getElementById('zoom-controls');
 const stationControls = document.getElementById('stations');
+const exhibitTour = createExhibitTour(stage, [zoomControls, stationControls]);
 const orbitButton = document.getElementById('orbit-mode');
 const topButton = document.getElementById('top-mode');
 const indoorButton = document.getElementById('indoor-mode');
@@ -189,6 +191,7 @@ function showStatus(message) {
   status.textContent = message;
   status.hidden = false;
   zoomControls.hidden = true;
+  exhibitTour?.hide();
 }
 
 function readBrowserDraft() {
@@ -453,10 +456,16 @@ function startViewer() {
       camera.aspect = width / height;
       orbitRadius = frameRoom(camera.aspect, orbitNormal(overview.azimuth, overview.polar));
     }
-    renderer.render(scene, placeCamera());
-    if (state.mode === 'layout') drawLayoutOutline();
+    const activeCamera = placeCamera();
+    renderer.render(scene, activeCamera);
     status.hidden = true;
     zoomControls.hidden = false;
+    if (state.mode === 'layout') {
+      exhibitTour?.hide();
+      drawLayoutOutline();
+    } else {
+      exhibitTour?.update(activeCamera, width, height);
+    }
   }
 
   function scheduleDraw() {
