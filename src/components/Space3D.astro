@@ -10,9 +10,13 @@ interface Props {
 const { lang } = Astro.props;
 const isEnglish = lang === "en";
 const copy = isEnglish ? {
-  title: "Smart Care Space 3D Tour",
-  description: "Explore the smart care space in 3D from overhead and indoor viewpoints.",
-  details: "Modeled from site photos and a floor plan. The room measures approximately 7.0 × 10.55 m. Some dimensions and details are estimates.",
+  title: "Exhibition Space 3D Tour",
+  heading: "iCPS Lab Exhibition Space",
+  description: "Explore the iCPS Lab exhibition space at Kaohsiung Municipal Kaohsiung Industrial High School in an interactive 3D tour.",
+  introStart: "The iCPS Lab exhibition space is on the campus of ",
+  school: "Kaohsiung Municipal Kaohsiung Industrial High School",
+  introEnd: ". Use the 3D tour below to explore the layout.",
+  address: "No. 419, Jiangong Rd., Baozhu Vil., Sanmin Dist., Kaohsiung City, Taiwan",
   room: "Interactive 3D room model",
   views: "Viewing modes",
   orbit: "Orbit",
@@ -51,9 +55,13 @@ const copy = isEnglish ? {
   cancel: "Cancel",
   submit: "Sign in",
 } : {
-  title: "智慧照護場域 3D 導覽",
-  description: "從環繞、俯視與室內視角探索智慧照護場域的 3D 模型。",
-  details: "依現場照片與平面圖建模。室內約 7.0 × 10.55 公尺，部分尺寸與細節為估算。",
+  title: "展示空間 3D 導覽",
+  heading: "iCPS Lab 展示空間",
+  description: "透過 3D 導覽探索位於高雄市立高雄高級工業職業學校校內的 iCPS Lab 展示空間。",
+  introStart: "iCPS Lab 展示空間位於",
+  school: "高雄市立高雄高級工業職業學校",
+  introEnd: "校內。你可以透過下方 3D 導覽查看場內配置。",
+  address: "高雄市三民區寶珠里建工路419號",
   room: "房間 3D 互動模型",
   views: "觀看模式",
   orbit: "斜上",
@@ -100,8 +108,9 @@ const copy = isEnglish ? {
     <section class="space-viewer" id="space-viewer" aria-label={copy.room} data-lang={lang}>
       <header class="space-header">
         <div class="max-w-3xl">
-          <h1 class="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{copy.title}</h1>
-          <p class="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">{copy.details}</p>
+          <h1 class="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{copy.heading}</h1>
+          <p class="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">{copy.introStart}<strong class="font-semibold text-slate-900">{copy.school}</strong>{copy.introEnd}</p>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600">{copy.address}</p>
           <p id="public-view-status" class="mt-2 text-sm leading-relaxed text-slate-700" role="status" hidden></p>
         </div>
         <button id="layout-mode" class="space-edit-button" type="button" aria-pressed="false" aria-controls="editor-tools layout-tools room-stage">{copy.edit}</button>
