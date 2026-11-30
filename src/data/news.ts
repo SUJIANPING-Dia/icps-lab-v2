@@ -16,6 +16,7 @@ export type NewsItem = {
 };
 
 export const englishNewsTitles: Record<string, string> = {
+  "2026-vtca-best-presentation-awards": "Our Lab Presents 12 Papers and Wins Four Best Presentation Awards at VTCA 2026",
   "2026-nkust-flexible-salary-awards-wan-jung-chang": "Prof. Wan-Jung Chang Wins NKUST Flexible Salary Awards in All Four Categories",
   "2026-nkust-electronics-senior-project-awards": "Six Lab Projects Win Awards, Including Two First Places, at NKUST Electronics Senior Project Competition",
   "2026-inoodle-ai-manufacturing-first-place": "iNoodle Wins First Place and Most Popular Award at AI Manufacturing 2026",
@@ -50,6 +51,7 @@ export const englishNewsTitles: Record<string, string> = {
   "2026-master-student-recruitment": "Master's Student Recruitment Announcement",
 };
 export const getEnglishNewsTag = (slug: string) => {
+  if (slug === "2026-vtca-best-presentation-awards") return "Award";
   if (slug === "2026-nkust-flexible-salary-awards-wan-jung-chang") return "Award";
   if (slug === "2026-nkust-electronics-senior-project-awards") return "Competition";
   if (slug === "2026-inoodle-ai-manufacturing-first-place") return "Competition";
@@ -127,6 +129,69 @@ export const prepareNewsContent = (content: string, lang: "zh" | "en", fallbackT
 };
 
 export const newsData: NewsItem[] = [
+  {
+    slug: "2026-vtca-best-presentation-awards",
+    date: "2026.11.30",
+    tag: "學術榮譽",
+    tagTheme: "text-amber-800 bg-amber-50 border-amber-200",
+    title: "本實驗室赴日本宮崎參加 VTCA 2026，發表 12 篇論文、獲 4 項最佳發表獎",
+    img: "/images/vtca-2026-awards-team.png",
+    imgAlt: "本實驗室團隊於 VTCA 2026 手持獎狀合影",
+    imgAltEn: "Our lab team with award certificates at VTCA 2026",
+    hideCoverCaption: true,
+    content: `
+      <p class="text-base font-semibold text-slate-900 mb-4 text-justify">2026 年 11 月 25 至 27 日，本實驗室指導教授張萬榮教授率領 14 位同學赴日本宮崎，參加於宮崎大學 Hinata Campus 舉行的第八屆智慧車輛技術、交通、通訊與應用國際研討會（VTCA 2026）。<strong>本實驗室共發表 12 篇論文，其中 4 篇獲頒最佳發表獎（Best Presentation Award）。</strong></p>
+      <p class="mb-6 text-slate-700 text-justify">為了讓更多同學有機會親自參與國際學術交流，<strong>本實驗室此次補助多位同學赴日參會。</strong>對同學而言，研討會除了是分享研究成果的場合，也是練習把技術說清楚的機會。面對不同研究背景的聽眾，報告人需要說明研究解決了什麼問題、為何採用這樣的方法，以及如何驗證結果。現場的提問與其他團隊的報告，也能為後續研究帶來新的想法。</p>
+      <p class="mb-6 text-slate-700 text-justify">四篇獲獎論文各自回應不同的應用需求，從兼顧隱私的翻身與拍背照護監測、不同開合狀態的手術器械辨識，到乳牛咀嚼與反芻監測，以及主機板電容缺陷檢測。</p>
+      <h2 class="mb-2 text-lg font-bold text-slate-800">獲獎論文與報告人</h2>
+      <ul class="mb-6 list-disc space-y-1 pl-6 text-slate-700">
+        <li><strong>李家馨</strong>｜ToFCare: A Privacy-Preserving ToF-Based System for Turning-Over and Back-Percussion Monitoring</li>
+        <li><strong>鍾詩威</strong>｜Multi-State Surgical Instrument Recognition Using YOLOv11 Under Articulation-Induced Geometric Variations</li>
+        <li><strong>施為元</strong>｜iCattle: A Facial Keypoint-Based Vision System for Chewing and Rumination Monitoring in Dairy Cattle</li>
+        <li><strong>楊宗翰</strong>｜iCapa: A Task-Decoupled Dual-Stage Lightweight System for SMD Capacitor Defect Detection on High-Resolution Motherboards</li>
+      </ul>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/vtca-2026-session-team.png" alt="VTCA 2026 論文發表場次的團體照" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">論文發表場次合影</figcaption>
+      </figure>
+      <p class="mb-6 text-slate-700 text-justify">張萬榮教授表示，這趟行程最讓他開心的，是看見同學從行前反覆練習，到站上國際研討會的舞臺，能夠有條理地分享研究、回應現場提問。每一場簡報的背後，都是團隊長時間投入研究、反覆測試與一起準備的成果。本實驗室恭喜四位獲獎同學，也肯定所有參與研究與發表的同學。</p>
+      <p class="mb-6 text-slate-700 text-justify">本實驗室將持續提供同學參與研究、練習發表與對外交流的機會，並依研究進度及會議安排，支持同學投稿與參會。<strong>歡迎對人工智慧、智慧感測或系統實作有興趣的同學加入本實驗室。</strong>從參與專題、動手做出原型，到把研究成果寫成論文，同學都能逐步累積經驗，也有機會把自己的研究帶到國際研討會，與不同領域的研究者交流。</p>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/vtca-2026-miyazaki-visit.png" alt="宮崎參訪行程的團體照" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">宮崎參訪合影</figcaption>
+      </figure>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/vtca-2026-conference-event.png" alt="VTCA 2026 研討會活動的團體照" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">研討會活動合影</figcaption>
+      </figure>
+    `,
+    contentEn: `
+      <p class="text-base font-semibold text-slate-900 mb-4 text-justify">From November 25 to 27, 2026, our lab advisor, Prof. Wan-Jung Chang, led 14 students to Miyazaki, Japan, to attend the 8th International Conference on Smart Vehicular Technology, Transportation, Communication and Applications (VTCA 2026), held at the University of Miyazaki's Hinata Campus. <strong>Our lab presented 12 papers, four of which received Best Presentation Awards.</strong></p>
+      <p class="mb-6 text-slate-700 text-justify">To give more students a chance to take part in international academic exchange in person, <strong>our lab provided financial support for several students to attend the conference in Japan.</strong> For the students, the conference was both a place to share their findings and a chance to practice explaining their technical work clearly. Presenters speaking to audiences from different research backgrounds needed to explain what problem their work addressed, why they chose their approach, and how they validated their results. Questions from the audience and presentations by other teams could also offer new ideas for future research.</p>
+      <p class="mb-6 text-slate-700 text-justify">The four award-winning papers addressed different needs: monitoring repositioning and back percussion during care while protecting privacy, recognizing surgical instruments in different states of articulation, monitoring chewing and rumination in dairy cattle, and detecting motherboard capacitor defects.</p>
+      <h2 class="mb-2 text-lg font-bold text-slate-800">Award-Winning Papers and Presenters</h2>
+      <ul class="mb-6 list-disc space-y-1 pl-6 text-slate-700">
+        <li><strong><span lang="zh-TW">李家馨</span></strong>: ToFCare: A Privacy-Preserving ToF-Based System for Turning-Over and Back-Percussion Monitoring</li>
+        <li><strong><span lang="zh-TW">鍾詩威</span></strong>: Multi-State Surgical Instrument Recognition Using YOLOv11 Under Articulation-Induced Geometric Variations</li>
+        <li><strong><span lang="zh-TW">施為元</span></strong>: iCattle: A Facial Keypoint-Based Vision System for Chewing and Rumination Monitoring in Dairy Cattle</li>
+        <li><strong><span lang="zh-TW">楊宗翰</span></strong>: iCapa: A Task-Decoupled Dual-Stage Lightweight System for SMD Capacitor Defect Detection on High-Resolution Motherboards</li>
+      </ul>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/vtca-2026-session-team.png" alt="Group photo at a VTCA 2026 paper session" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">Paper session group photo</figcaption>
+      </figure>
+      <p class="mb-6 text-slate-700 text-justify">Prof. Chang said the highlight of the trip was seeing the students go from repeated practice before departure to presenting their research clearly and answering audience questions at an international conference. Behind every presentation was the team's sustained research, repeated testing, and preparation together. Our lab congratulates the four award recipients and recognizes everyone who contributed to the research and presentations.</p>
+      <p class="mb-6 text-slate-700 text-justify">Our lab will continue to offer students opportunities to take part in research, practice presenting, and engage with researchers outside the lab. Support for paper submissions and conference participation will depend on research progress and conference schedules. <strong>We welcome students interested in artificial intelligence, smart sensing, or building systems.</strong> From joining a project and building a prototype to writing up results as a paper, students can build experience step by step and may have the chance to present their research at an international conference and exchange ideas with researchers from other fields.</p>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/vtca-2026-miyazaki-visit.png" alt="Group photo from the Miyazaki tour" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">Miyazaki tour group photo</figcaption>
+      </figure>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/vtca-2026-conference-event.png" alt="Group photo at a VTCA 2026 conference event" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">Conference event group photo</figcaption>
+      </figure>
+    `,
+  },
   {
     slug: "2026-nkust-flexible-salary-awards-wan-jung-chang",
     date: "2026.11.26",
