@@ -1,0 +1,1058 @@
+import * as THREE from './vendor/three.module.min.js';
+import { buildArchitecture } from './architecture.js';
+import { buildFurniture } from './furniture.js';
+import { createPlacement } from './placement.js';
+
+const english = document.getElementById('space-viewer').dataset.lang === 'en';
+const copy = english ? {
+  furnitureNames: {
+    '接待櫃臺': 'Reception counter',
+    '移動電視': 'Mobile TV',
+    '灰色隔板': 'Gray partition',
+    '靠內側病床': 'Far bed',
+    '靠入口病床': 'Bed by the entrance',
+    '木紋矮櫃': 'Wood cabinet',
+    '隱私簾': 'Privacy curtain',
+    '洗手盆': 'Washbasin',
+    '馬桶': 'Toilet',
+  },
+  outside: ': outside the room boundary',
+  overlaps: (label) => ': overlaps ' + label,
+  modelLabel: 'Interactive 3D room model',
+  placementLabel: 'Top view with draggable furniture',
+  topLabel: 'Interactive top view of the room',
+  orbitPointer: 'Drag to rotate. Click the model to use the arrow keys or scroll to zoom.',
+  orbitTouch: 'Drag with one finger to rotate. Pinch to zoom.',
+  indoorPointer: 'Drag to look around. Click the model to use the arrow keys or scroll to adjust the view.',
+  indoorTouch: 'Drag with one finger to look around. Pinch to adjust the view.',
+  topPointer: 'Drag to pan. Click the model to use the arrow keys or scroll to zoom.',
+  topTouch: 'Drag with one finger to pan. Pinch to zoom.',
+  editPointer: 'Drag furniture to move it, or drag an empty area to pan. Use the arrow keys for small adjustments.',
+  editTouch: 'Drag furniture to move it, or drag an empty area to pan. Pinch to zoom.',
+  preview: 'Preview draft',
+  returnToEditor: 'Back to editing',
+  previewing: 'Previewing your draft. Visitors see the published layout.',
+  invalidAngle: 'Enter a valid angle.',
+  imported: 'Layout imported as a draft.',
+  badFile: 'Choose a valid room layout JSON file.',
+  restored: 'Original furniture positions restored in the draft.',
+  unavailableLayout: 'The published layout could not be loaded. The model is showing its original layout.',
+  refreshFailed: 'The published layout could not be refreshed. The model is showing the last layout it loaded.',
+  sessionCheckFailed: 'Editing access could not be verified. Please try again.',
+  wrongPassword: 'Incorrect password. Please try again.',
+  rateLimited: 'Too many attempts. Please try again later.',
+  loginFailed: 'Unable to sign in for editing. Please try again.',
+  networkFailed: 'Could not connect. Please try again.',
+  signInToPublish: 'Enter the shared password to publish.',
+  expired: 'Your editing session expired. Enter the password again to publish.',
+  draftSaved: 'Your draft is saved in this tab.',
+  draftInMemory: 'Your draft is available while this page stays open.',
+  publishedChanged: 'A newer layout is published. Reload the page to review it. Your draft stays in this tab.',
+  publishedChangedInMemory: 'A newer layout is published. Keep this page open to retain the draft and review the newer layout in a separate tab.',
+  savedFromOlder: 'This tab has a draft based on an earlier layout. Load it to review all its furniture positions before publishing.',
+  draftApplied: 'Saved draft loaded. Review the furniture positions before publishing.',
+  publishing: 'Publishing layout…',
+  publishFailed: 'The layout could not be published. Your draft is still available.',
+  published: 'Layout published. Visitors see it when they open or reload the tour.',
+  logoutFailed: 'Could not sign out. Please try again.',
+  contextLost: 'The 3D display was interrupted. Waiting for it to recover.',
+  noWebGL: 'The 3D display could not start. Open this page in a browser with WebGL 2 support.',
+} : {
+  furnitureNames: {},
+  outside: '超出牆線',
+  overlaps: (label) => '與' + label + '重疊',
+  modelLabel: '可旋轉的房間 3D 模型',
+  placementLabel: '可拖曳家具的俯視配置',
+  topLabel: '可平移的房間俯視圖',
+  orbitPointer: '拖曳旋轉。點選模型後可用方向鍵操作，或用滾輪縮放。',
+  orbitTouch: '單指拖曳旋轉，雙指縮放。',
+  indoorPointer: '拖曳轉頭。點選模型後可用方向鍵操作，或用滾輪調整視野。',
+  indoorTouch: '單指拖曳轉頭，雙指調整視野。',
+  topPointer: '拖曳平移。點選模型後可用方向鍵操作，或用滾輪縮放。',
+  topTouch: '單指拖曳平移，雙指縮放。',
+  editPointer: '拖曳家具可移動，拖曳空地可平移。選取家具後可用方向鍵微調。',
+  editTouch: '單指拖曳家具可移動，拖曳空地可平移，雙指可縮放。',
+  preview: '預覽草稿',
+  returnToEditor: '返回家具編輯',
+  previewing: '正在預覽草稿。訪客仍會看到已發布的配置。',
+  invalidAngle: '請輸入有效的旋轉角度。',
+  imported: '已載入配置作為草稿。',
+  badFile: '請選取有效的房間配置 JSON 檔。',
+  restored: '草稿中的家具已恢復原位。',
+  unavailableLayout: '目前無法載入公開配置，正在顯示模型的原始擺法。',
+  refreshFailed: '目前無法更新公開配置，正在顯示上次讀取的擺法。',
+  sessionCheckFailed: '目前無法確認編輯權限，請再試一次。',
+  wrongPassword: '密碼有誤，請再試一次。',
+  rateLimited: '嘗試次數過多，請稍後再試。',
+  loginFailed: '目前無法登入編輯，請稍後再試。',
+  networkFailed: '目前無法連線，請稍後再試。',
+  signInToPublish: '請輸入共享密碼以發布配置。',
+  expired: '編輯登入已逾時，請重新輸入密碼再發布。',
+  draftSaved: '草稿已保留在這個分頁。',
+  draftInMemory: '草稿在此頁保持開啟時仍可使用。',
+  publishedChanged: '公開配置已有新版。請重新整理查看新版，草稿會保留在這個分頁。',
+  publishedChangedInMemory: '公開配置已有新版。請保持本頁開啟以保留草稿，並另開分頁查看新版。',
+  savedFromOlder: '這個分頁保有根據先前版本編輯的草稿。載入後，請確認整份家具擺法再發布。',
+  draftApplied: '已載入保留草稿，請確認家具擺法再發布。',
+  publishing: '正在發布配置…',
+  publishFailed: '目前無法發布配置，草稿仍可使用。',
+  published: '配置已發布。訪客開啟或重新整理導覽頁即可看到新版。',
+  logoutFailed: '目前無法登出，請稍後再試。',
+  contextLost: '3D 顯示暫時中斷，正在等待瀏覽器恢復。',
+  noWebGL: '無法啟動 3D 顯示。請用支援 WebGL 2 的瀏覽器開啟。',
+};
+
+const draftKey = 'icps-space-3d:draft-v1';
+const stage = document.getElementById('room-stage');
+const canvas = document.getElementById('room-canvas');
+const status = document.getElementById('viewer-status');
+const zoomControls = document.getElementById('zoom-controls');
+const stationControls = document.getElementById('stations');
+const orbitButton = document.getElementById('orbit-mode');
+const topButton = document.getElementById('top-mode');
+const indoorButton = document.getElementById('indoor-mode');
+const entranceButton = document.getElementById('entrance-station');
+const counterButton = document.getElementById('counter-station');
+const pointerHint = document.getElementById('pointer-hint');
+const touchHint = document.getElementById('touch-hint');
+const layoutUI = {
+  button: document.getElementById('layout-mode'),
+  editor: document.getElementById('editor-tools'),
+  tools: document.getElementById('layout-tools'),
+  item: document.getElementById('layout-item'),
+  angle: document.getElementById('layout-angle'),
+  left: document.getElementById('layout-left'),
+  right: document.getElementById('layout-right'),
+  save: document.getElementById('layout-save'),
+  preview: document.getElementById('layout-preview'),
+  restoreDraft: document.getElementById('layout-restore-draft'),
+  exit: document.getElementById('layout-exit'),
+  open: document.getElementById('layout-open'),
+  file: document.getElementById('layout-file'),
+  reset: document.getElementById('layout-reset'),
+  overlay: document.getElementById('layout-overlay'),
+  warning: document.getElementById('layout-warning'),
+  message: document.getElementById('layout-message'),
+};
+const editorUI = {
+  dialog: document.getElementById('editor-login'),
+  form: document.getElementById('editor-login-form'),
+  password: document.getElementById('editor-password'),
+  error: document.getElementById('editor-login-error'),
+  cancel: document.getElementById('editor-login-cancel'),
+  submit: document.getElementById('editor-login-submit'),
+  logout: document.getElementById('editor-logout'),
+  publicStatus: document.getElementById('public-view-status'),
+};
+
+const room = { halfWidth: 3.5, halfDepth: 5.275, height: 2.92 };
+const overview = { azimuth: -2.54, polar: 0.88, zoom: 1, fov: 40 };
+const layoutOverview = { x: 0, z: 0, zoom: 1 };
+const orbitTarget = new THREE.Vector3(0, 0.49, 0);
+const worldUp = new THREE.Vector3(0, 1, 0);
+const roomCorners = [];
+const exteriorWidth = room.halfWidth + 0.16;
+const exteriorDepth = room.halfDepth + 0.16;
+for (const x of [-exteriorWidth, exteriorWidth]) {
+  for (const y of [-0.19, room.height + 0.06]) {
+    for (const z of [-exteriorDepth, exteriorDepth]) {
+      roomCorners.push(new THREE.Vector3(x, y, z).sub(orbitTarget));
+    }
+  }
+}
+
+function sightline(position, aim) {
+  const eye = new THREE.Vector3(...position);
+  const direction = new THREE.Vector3(...aim).sub(eye).normalize();
+  return {
+    eye,
+    yaw: Math.atan2(direction.x, direction.z),
+    pitch: Math.asin(direction.y),
+    fov: 65,
+  };
+}
+
+const stations = {
+  entrance: sightline([-2.08, 1.55, -3.86], [0.24, 1.02, 1.48]),
+  counter: sightline([1.76, 1.57, -3.05], [1.82, 0.84, 0.89]),
+};
+
+const state = {
+  mode: 'orbit',
+  station: 'entrance',
+  orbit: { ...overview },
+  layout: { ...layoutOverview },
+  view: { entrance: { ...stations.entrance }, counter: { ...stations.counter } },
+};
+
+function showStatus(message) {
+  status.textContent = message;
+  status.hidden = false;
+  zoomControls.hidden = true;
+}
+
+function readBrowserDraft() {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey));
+    if (!draft || typeof draft.layout !== 'string') return null;
+    if (draft.revision === null || (Number.isSafeInteger(draft.revision) && draft.revision >= 0)) return draft;
+  } catch {
+    // The model remains usable when draft storage is unavailable.
+  }
+  return null;
+}
+
+function warnBeforeLeaving(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+
+function orbitNormal(azimuth, polar) {
+  const horizontal = Math.sin(polar);
+  return new THREE.Vector3(horizontal * Math.sin(azimuth), Math.cos(polar), horizontal * Math.cos(azimuth));
+}
+
+function frameRoom(aspect, normal) {
+  const right = new THREE.Vector3().crossVectors(worldUp, normal).normalize();
+  const up = new THREE.Vector3().crossVectors(normal, right);
+  const vertical = Math.tan(THREE.MathUtils.degToRad(overview.fov / 2)) * 0.9;
+  const horizontal = vertical * aspect;
+  return Math.max(...roomCorners.map((corner) => {
+    const width = Math.abs(corner.dot(right)) / horizontal;
+    const height = Math.abs(corner.dot(up)) / vertical;
+    return corner.dot(normal) + Math.max(width, height);
+  }));
+}
+
+function lightRoom(scene) {
+  scene.add(new THREE.HemisphereLight(0xf5fbff, 0xb2ada2, 1.90));
+
+  const key = new THREE.DirectionalLight(0xfff6ec, 1.63);
+  key.position.set(2.5, 9.2, -5.5);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.radius = 2.5;
+  Object.assign(key.shadow.camera, { left: -7.2, right: 7.2, top: 7.2, bottom: -7.2, near: 0.5, far: 22 });
+  key.shadow.normalBias = 0.027;
+  key.shadow.bias = -0.00021;
+  scene.add(key, key.target);
+
+  const fill = new THREE.DirectionalLight(0xf0f6ff, 0.62);
+  fill.position.set(-4.3, 5.5, 4.5);
+  scene.add(fill);
+}
+
+function startViewer() {
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(overview.fov, 1, 0.045, 100);
+  const layoutCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.045, 50);
+  layoutCamera.up.set(0, 0, 1);
+  const { fixed, roof, walls } = buildArchitecture();
+  const furniture = buildFurniture();
+  scene.add(fixed, roof, ...Object.values(walls), furniture);
+  const placement = createPlacement(furniture, room, copy);
+  const originalLayout = placement.serialize();
+  const layoutItems = new Map(placement.items.map((item) => [item.id, item]));
+  const counter = layoutItems.get('counter').object;
+  const counterStart = { position: counter.position.clone(), yaw: counter.rotation.y };
+  const overlayContext = layoutUI.overlay.getContext('2d');
+  for (const { id, label } of placement.items) layoutUI.item.add(new Option(label, id));
+  lightRoom(scene);
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(45, 45),
+    new THREE.ShadowMaterial({ color: 0x425249, opacity: 0.18 }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.212;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  let width = 0;
+  let height = 0;
+  let orbitRadius = 1;
+  let framePending = false;
+  let selection = null;
+  let warnings = placement.report();
+  let layoutNotice = '';
+  let loadRequest = 0;
+  let layoutGesture = null;
+  let publishedLoad = Promise.resolve();
+  const shared = {
+    revision: null,
+    published: originalLayout,
+    draft: readBrowserDraft(),
+    draftStored: true,
+    authenticated: false,
+    inEditor: false,
+    saving: false,
+    signingOut: false,
+    entering: false,
+    conflicted: false,
+    loginRequest: 0,
+  };
+  const indoorPoses = new Map();
+  const aim = new THREE.Vector3();
+  const offset = new THREE.Vector3();
+
+  function layoutHalfHeight(aspect) {
+    const fit = Math.max(room.halfDepth + 0.72, (room.halfWidth + 0.54) / aspect);
+    return fit * state.layout.zoom;
+  }
+
+  function layoutUnitsPerPixel(viewWidth, viewHeight) {
+    return 2 * layoutHalfHeight(viewWidth / viewHeight) / viewHeight;
+  }
+
+  function layoutPoint(clientX, clientY) {
+    const bounds = canvas.getBoundingClientRect();
+    const units = layoutUnitsPerPixel(bounds.width, bounds.height);
+    return {
+      x: state.layout.x - (clientX - bounds.left - bounds.width / 2) * units,
+      z: state.layout.z - (clientY - bounds.top - bounds.height / 2) * units,
+    };
+  }
+
+  function placeLayoutCamera() {
+    const aspect = width / height;
+    const halfHeight = layoutHalfHeight(aspect);
+    const { x, z } = state.layout;
+    layoutCamera.left = -halfHeight * aspect;
+    layoutCamera.right = halfHeight * aspect;
+    layoutCamera.top = halfHeight;
+    layoutCamera.bottom = -halfHeight;
+    layoutCamera.position.set(x, 22, z);
+    layoutCamera.lookAt(x, 0, z);
+    layoutCamera.updateProjectionMatrix();
+    for (const wall of Object.values(walls)) wall.visible = true;
+    return layoutCamera;
+  }
+
+  function safeEye(preferred) {
+    const margin = 0.19;
+    const edgeX = room.halfWidth - margin;
+    const edgeZ = room.halfDepth - margin;
+    const x = THREE.MathUtils.clamp(preferred.x, -edgeX, edgeX);
+    const z = THREE.MathUtils.clamp(preferred.z, -edgeZ, edgeZ);
+    if (placement.isClear(x, z, margin)) return new THREE.Vector3(x, preferred.y, z);
+    for (const radius of [0.28, 0.52, 0.8, 1.14, 1.6, 2.2, 3.15]) {
+      for (let step = 0; step < 12; step++) {
+        const angle = step * Math.PI / 6;
+        const nextX = x + radius * Math.cos(angle);
+        const nextZ = z + radius * Math.sin(angle);
+        if (placement.isClear(nextX, nextZ, margin)) return new THREE.Vector3(nextX, preferred.y, nextZ);
+      }
+    }
+    return stations.entrance.eye.clone();
+  }
+
+  function indoorPose(station) {
+    const saved = indoorPoses.get(station);
+    if (saved) return saved;
+    const eye = stations[station].eye.clone();
+    let yawOffset = 0;
+    if (station === 'counter') {
+      yawOffset = counter.rotation.y - counterStart.yaw;
+      eye.sub(counterStart.position).applyAxisAngle(worldUp, yawOffset).add(counter.position);
+    }
+    const pose = { eye: safeEye(eye), yawOffset };
+    indoorPoses.set(station, pose);
+    return pose;
+  }
+
+  function placeCamera() {
+    const indoors = state.mode === 'indoor';
+    roof.visible = indoors;
+    ground.visible = state.mode === 'orbit';
+    if (state.mode === 'layout' || state.mode === 'top') return placeLayoutCamera();
+
+    if (indoors) {
+      const view = state.view[state.station];
+      const pose = indoorPose(state.station);
+      const yaw = view.yaw + pose.yawOffset;
+      camera.position.copy(pose.eye);
+      const horizontal = Math.cos(view.pitch);
+      aim.set(horizontal * Math.sin(yaw), Math.sin(view.pitch), horizontal * Math.cos(yaw));
+      camera.lookAt(aim.add(camera.position));
+      // Portrait screens get a wider vertical frame so the indoor station stays usable.
+      const portraitFactor = Math.sqrt(Math.min(1, camera.aspect));
+      const vertical = Math.atan(Math.tan(THREE.MathUtils.degToRad(view.fov / 2)) / portraitFactor);
+      camera.fov = THREE.MathUtils.radToDeg(2 * vertical);
+    } else {
+      const { azimuth, polar, zoom, fov } = state.orbit;
+      const normal = orbitNormal(azimuth, polar);
+      const fit = Math.max(orbitRadius, frameRoom(camera.aspect, normal));
+      offset.copy(normal).multiplyScalar(fit * zoom);
+      camera.position.copy(orbitTarget).add(offset);
+      camera.lookAt(orbitTarget);
+      camera.fov = fov;
+    }
+
+    // In overview only, cut away the walls between the eye and the room.
+    const cutX = room.halfWidth + 0.06;
+    const cutZ = room.halfDepth + 0.06;
+    walls.east.visible = indoors || camera.position.x <= cutX;
+    walls.west.visible = indoors || camera.position.x >= -cutX;
+    walls.entry.visible = indoors || camera.position.z >= -cutZ;
+    walls.rear.visible = indoors || camera.position.z <= cutZ;
+    camera.updateProjectionMatrix();
+    return camera;
+  }
+
+  function drawLayoutOutline() {
+    if (!overlayContext) return;
+    const overlay = layoutUI.overlay;
+    overlayContext.setTransform(overlay.width / width, 0, 0, overlay.height / height, 0, 0);
+    overlayContext.clearRect(0, 0, width, height);
+    const units = layoutUnitsPerPixel(width, height);
+    const highlighted = new Set(warnings.keys());
+    if (selection) highlighted.add(selection);
+
+    overlayContext.lineJoin = 'round';
+    for (const id of highlighted) {
+      const outline = placement.outline(id);
+      if (outline.length < 3) continue;
+      overlayContext.beginPath();
+      outline.forEach(({ x, z }, index) => {
+        const pixelX = width / 2 + (state.layout.x - x) / units;
+        const pixelZ = height / 2 + (state.layout.z - z) / units;
+        if (index === 0) overlayContext.moveTo(pixelX, pixelZ);
+        else overlayContext.lineTo(pixelX, pixelZ);
+      });
+      overlayContext.closePath();
+      overlayContext.strokeStyle = '#ffffff';
+      overlayContext.lineWidth = id === selection ? 5.5 : 4;
+      overlayContext.stroke();
+      overlayContext.strokeStyle = warnings.has(id) ? '#b6262d' : '#167167';
+      overlayContext.lineWidth = id === selection ? 3 : 2.25;
+      overlayContext.stroke();
+    }
+  }
+
+  function draw() {
+    framePending = false;
+    const nextWidth = stage.clientWidth;
+    const nextHeight = stage.clientHeight;
+    if (!nextWidth || !nextHeight || renderer.getContext().isContextLost()) return;
+    if (width !== nextWidth || height !== nextHeight) {
+      width = nextWidth;
+      height = nextHeight;
+      renderer.setSize(width, height, false);
+      layoutUI.overlay.width = canvas.width;
+      layoutUI.overlay.height = canvas.height;
+      camera.aspect = width / height;
+      orbitRadius = frameRoom(camera.aspect, orbitNormal(overview.azimuth, overview.polar));
+    }
+    renderer.render(scene, placeCamera());
+    if (state.mode === 'layout') drawLayoutOutline();
+    status.hidden = true;
+    zoomControls.hidden = false;
+  }
+
+  function scheduleDraw() {
+    if (framePending) return;
+    framePending = true;
+    requestAnimationFrame(draw);
+  }
+
+  function layoutFeedback() {
+    const editing = state.mode === 'layout';
+    const id = warnings.has(selection) ? selection : warnings.keys().next().value;
+    const warning = id ? `${layoutItems.get(id).label}${warnings.get(id)[0]}` : '';
+    if (layoutUI.warning.textContent !== warning) layoutUI.warning.textContent = warning;
+    layoutUI.warning.hidden = !editing || !warning;
+    let message = layoutNotice;
+    if (!message && shared.inEditor) {
+      if (!editing) message = copy.previewing;
+      else if (shared.draft?.revision !== shared.revision && shared.draft) message = copy.savedFromOlder;
+      else if (shared.draft) message = shared.draftStored ? copy.draftSaved : copy.draftInMemory;
+    }
+    if (layoutUI.message.textContent !== message) layoutUI.message.textContent = message;
+    layoutUI.message.hidden = !shared.inEditor || !message;
+  }
+
+  function showLayoutNotice(message, error = false) {
+    layoutNotice = message;
+    layoutUI.message.dataset.kind = error ? 'error' : 'info';
+    layoutFeedback();
+  }
+
+  function syncSelection() {
+    const locked = shared.saving || shared.signingOut;
+    layoutUI.item.value = selection ?? '';
+    layoutUI.left.disabled = locked || !selection;
+    layoutUI.right.disabled = locked || !selection;
+    layoutUI.angle.disabled = locked || !selection;
+    layoutUI.angle.value = selection ? Number(placement.getAngle(selection).toFixed(3)) : '';
+  }
+
+  function selectFurniture(id) {
+    selection = layoutItems.has(id) ? id : null;
+    syncSelection();
+    layoutFeedback();
+    scheduleDraw();
+  }
+
+  function syncEditorActions() {
+    const locked = shared.saving || shared.signingOut;
+    const hasDraft = shared.draft?.revision === shared.revision;
+    layoutUI.save.disabled = locked || shared.conflicted || shared.revision === null || !hasDraft;
+    layoutUI.item.disabled = locked;
+    layoutUI.open.disabled = locked;
+    layoutUI.reset.disabled = locked;
+    layoutUI.exit.disabled = locked;
+    layoutUI.restoreDraft.disabled = locked || shared.conflicted;
+    layoutUI.restoreDraft.hidden = !shared.draft || hasDraft;
+    editorUI.logout.disabled = locked;
+  }
+
+  function writeBrowserDraft(draft) {
+    shared.draft = draft;
+    try {
+      if (draft) sessionStorage.setItem(draftKey, JSON.stringify(draft));
+      else sessionStorage.removeItem(draftKey);
+      shared.draftStored = true;
+    } catch {
+      shared.draftStored = false;
+    }
+    if (draft && !shared.draftStored) window.addEventListener('beforeunload', warnBeforeLeaving);
+    else window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }
+
+  function furnitureChanged({ draft = false } = {}) {
+    if (draft) {
+      const layout = placement.serialize();
+      writeBrowserDraft(layout === shared.published ? null : { revision: shared.revision, layout });
+    }
+    warnings = placement.report();
+    indoorPoses.clear();
+    renderer.shadowMap.needsUpdate = true;
+    syncEditorActions();
+    layoutFeedback();
+    scheduleDraw();
+  }
+
+  function moveFurniture(id, x, z) {
+    if (shared.saving || shared.signingOut) return;
+    const { position } = layoutItems.get(id).object;
+    x = THREE.MathUtils.clamp(x, -100, 100);
+    z = THREE.MathUtils.clamp(z, -100, 100);
+    if (position.x === x && position.z === z) return;
+    placement.move(id, x, z);
+    if (!shared.conflicted && layoutUI.message.dataset.kind !== 'error') showLayoutNotice('');
+    furnitureChanged({ draft: true });
+  }
+
+  function setFurnitureAngle(degrees) {
+    if (!selection || shared.saving || shared.signingOut) return;
+    if (!Number.isFinite(degrees)) {
+      syncSelection();
+      showLayoutNotice(copy.invalidAngle, true);
+      return;
+    }
+    placement.setAngle(selection, degrees);
+    syncSelection();
+    if (!shared.conflicted) showLayoutNotice('');
+    furnitureChanged({ draft: true });
+  }
+
+  async function loadPlacement() {
+    const file = layoutUI.file.files?.[0];
+    layoutUI.file.value = '';
+    if (!file || shared.saving || shared.signingOut) return;
+    const request = ++loadRequest;
+    try {
+      if (file.size > 32 * 1024) throw new RangeError('Layout file exceeds size limit');
+      const contents = await file.text();
+      if (request !== loadRequest || !shared.inEditor) return;
+      placement.load(contents);
+      syncSelection();
+      if (!shared.conflicted) showLayoutNotice(copy.imported);
+      furnitureChanged({ draft: true });
+    } catch {
+      if (request !== loadRequest || !shared.inEditor) return;
+      showLayoutNotice(copy.badFile, true);
+    }
+  }
+
+  function siteRequest(resource, method = 'GET', payload) {
+    return fetch('/api/space-3d?resource=' + resource, {
+      method,
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: payload === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: payload === undefined ? undefined : JSON.stringify(payload),
+      signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : undefined,
+    });
+  }
+
+  function showPublicNotice(message) {
+    editorUI.publicStatus.textContent = message;
+    editorUI.publicStatus.hidden = !message;
+  }
+
+  async function loadPublishedPlacement(notice = '') {
+    try {
+      const response = await siteRequest('layout');
+      if (!response.ok) throw new Error('Layout request failed');
+      const { revision, layout } = await response.json();
+      if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('Invalid layout revision');
+      if (layout === null) placement.restoreOriginal();
+      else placement.load(JSON.stringify(layout));
+      shared.revision = revision;
+      shared.published = placement.serialize();
+      shared.conflicted = false;
+      showPublicNotice(notice);
+      syncSelection();
+      furnitureChanged();
+    } catch {
+      showPublicNotice(shared.revision === null ? copy.unavailableLayout : copy.refreshFailed);
+    }
+  }
+
+  function editorError(message) {
+    editorUI.error.textContent = message;
+    editorUI.error.hidden = !message;
+  }
+
+  function openEditorLogin(message = '') {
+    editorError(message);
+    if (!editorUI.dialog.open) editorUI.dialog.showModal();
+    editorUI.password.focus();
+  }
+
+  function restoreBrowserDraft() {
+    if (!shared.inEditor || !shared.draft || shared.saving || shared.signingOut) return;
+    try {
+      placement.load(shared.draft.layout);
+      syncSelection();
+      showLayoutNotice(copy.draftApplied);
+      furnitureChanged({ draft: true });
+    } catch {
+      writeBrowserDraft(null);
+      showLayoutNotice(copy.badFile, true);
+      syncEditorActions();
+    }
+  }
+
+  function startEditor() {
+    if (shared.inEditor) return;
+    shared.inEditor = true;
+    showLayoutNotice('');
+    if (shared.revision !== null) showPublicNotice('');
+    if (shared.draft?.layout === shared.published) writeBrowserDraft(null);
+    if (shared.draft?.revision === shared.revision) restoreBrowserDraft();
+    changeView('layout');
+  }
+
+  async function enterPlacementMode() {
+    if (shared.inEditor) {
+      if (state.mode !== 'layout' && !shared.conflicted) showLayoutNotice('');
+      changeView('layout');
+      return;
+    }
+    if (shared.entering || editorUI.dialog.open) return;
+    shared.entering = true;
+    try {
+      await publishedLoad;
+      const response = await siteRequest('session');
+      shared.authenticated = response.ok && (await response.json()).authenticated === true;
+      if (shared.authenticated) startEditor();
+      else openEditorLogin(response.ok || response.status === 401 ? '' : copy.sessionCheckFailed);
+    } catch {
+      openEditorLogin(copy.sessionCheckFailed);
+    } finally {
+      shared.entering = false;
+    }
+  }
+
+  async function signInEditor(event) {
+    event.preventDefault();
+    if (editorUI.submit.disabled) return;
+    const password = editorUI.password.value;
+    const request = ++shared.loginRequest;
+    editorUI.password.value = '';
+    editorUI.submit.disabled = true;
+    editorError('');
+    try {
+      const response = await siteRequest('session', 'POST', { password });
+      const authenticated = response.ok && (await response.json()).authenticated === true;
+      if (request !== shared.loginRequest || !editorUI.dialog.open) return;
+      if (response.status === 401) {
+        editorError(copy.wrongPassword);
+      } else if (response.status === 429) {
+        editorError(copy.rateLimited);
+      } else if (!authenticated) {
+        editorError(copy.loginFailed);
+      } else {
+        shared.authenticated = true;
+        editorUI.dialog.close();
+        startEditor();
+        return;
+      }
+    } catch {
+      if (request === shared.loginRequest && editorUI.dialog.open) editorError(copy.networkFailed);
+    } finally {
+      if (request === shared.loginRequest) {
+        editorUI.submit.disabled = false;
+        if (editorUI.dialog.open) editorUI.password.focus();
+      }
+    }
+  }
+
+  async function savePublishedPlacement() {
+    if (!shared.inEditor || layoutUI.save.disabled) return;
+    if (!shared.authenticated) {
+      openEditorLogin(copy.signInToPublish);
+      return;
+    }
+    loadRequest++;
+    layoutGesture = null;
+    shared.saving = true;
+    syncEditorActions();
+    syncSelection();
+    showLayoutNotice(copy.publishing);
+    try {
+      const layout = JSON.parse(placement.serialize());
+      const response = await siteRequest('layout', 'PUT', { revision: shared.revision, layout });
+      if (response.status === 401) {
+        shared.authenticated = false;
+        showLayoutNotice(copy.expired, true);
+        openEditorLogin(copy.expired);
+      } else if (response.status === 409) {
+        shared.conflicted = true;
+        showLayoutNotice(shared.draftStored ? copy.publishedChanged : copy.publishedChangedInMemory, true);
+      } else if (!response.ok) {
+        showLayoutNotice(copy.publishFailed, true);
+      } else {
+        const { revision, layout: saved } = await response.json();
+        if (!Number.isSafeInteger(revision) || revision <= shared.revision) throw new Error('Invalid saved revision');
+        if (saved) placement.load(JSON.stringify(saved));
+        shared.revision = revision;
+        shared.published = placement.serialize();
+        writeBrowserDraft(null);
+        showLayoutNotice(copy.published);
+        furnitureChanged();
+      }
+    } catch {
+      showLayoutNotice(copy.publishFailed, true);
+    } finally {
+      shared.saving = false;
+      syncEditorActions();
+      syncSelection();
+    }
+  }
+
+  function exitEditor() {
+    if (shared.saving) return;
+    loadRequest++;
+    shared.inEditor = false;
+    selection = null;
+    placement.load(shared.published);
+    showLayoutNotice('');
+    furnitureChanged();
+    changeView('orbit');
+    layoutUI.button.focus({ preventScroll: true });
+    const notice = shared.draft ? (shared.draftStored ? copy.draftSaved : copy.draftInMemory) : '';
+    showPublicNotice(notice);
+    publishedLoad = loadPublishedPlacement(notice);
+  }
+
+  async function signOutEditor() {
+    if (editorUI.logout.disabled) return;
+    shared.signingOut = true;
+    syncEditorActions();
+    syncSelection();
+    try {
+      const response = await siteRequest('session', 'DELETE');
+      if (!response.ok) throw new Error('Sign-out request failed');
+      shared.authenticated = false;
+      exitEditor();
+    } catch {
+      showLayoutNotice(copy.logoutFailed, true);
+    } finally {
+      shared.signingOut = false;
+      syncEditorActions();
+      syncSelection();
+    }
+  }
+
+  function syncControls() {
+    const indoors = state.mode === 'indoor';
+    const editing = state.mode === 'layout';
+    const fromAbove = state.mode === 'top';
+    orbitButton.setAttribute('aria-pressed', String(state.mode === 'orbit'));
+    topButton.setAttribute('aria-pressed', String(fromAbove));
+    indoorButton.setAttribute('aria-pressed', String(indoors));
+    layoutUI.button.setAttribute('aria-pressed', String(editing));
+    stationControls.hidden = !indoors;
+    layoutUI.editor.hidden = !shared.inEditor;
+    layoutUI.tools.hidden = !editing;
+    layoutUI.overlay.hidden = !editing;
+    layoutUI.preview.textContent = editing ? copy.preview : copy.returnToEditor;
+    entranceButton.setAttribute('aria-pressed', String(state.station === 'entrance'));
+    counterButton.setAttribute('aria-pressed', String(state.station === 'counter'));
+    canvas.setAttribute('aria-label', editing ? copy.placementLabel : fromAbove ? copy.topLabel : copy.modelLabel);
+    if (editing) {
+      pointerHint.textContent = copy.editPointer;
+      touchHint.textContent = copy.editTouch;
+    } else if (indoors) {
+      pointerHint.textContent = copy.indoorPointer;
+      touchHint.textContent = copy.indoorTouch;
+    } else if (fromAbove) {
+      pointerHint.textContent = copy.topPointer;
+      touchHint.textContent = copy.topTouch;
+    } else {
+      pointerHint.textContent = copy.orbitPointer;
+      touchHint.textContent = copy.orbitTouch;
+    }
+    syncEditorActions();
+    syncSelection();
+    layoutFeedback();
+  }
+
+  function changeView(mode, station = state.station) {
+    if (shared.inEditor && mode !== 'layout' && mode !== state.mode && !shared.conflicted && !shared.saving) {
+      showLayoutNotice('');
+    }
+    state.mode = mode;
+    state.station = station;
+    pointers.clear();
+    layoutGesture = null;
+    canvas.classList.remove('is-dragging');
+    syncControls();
+    scheduleDraw();
+  }
+
+  function resetView() {
+    if (state.mode === 'orbit') state.orbit = { ...overview };
+    else if (state.mode === 'indoor') state.view[state.station] = { ...stations[state.station] };
+    else state.layout = { ...layoutOverview };
+    scheduleDraw();
+  }
+
+  function rotate(dx, dy) {
+    const speed = 3.5 / Math.min(width || 640, height || 480);
+    if (state.mode === 'orbit') {
+      const orbit = state.orbit;
+      orbit.azimuth = THREE.MathUtils.euclideanModulo(orbit.azimuth - dx * speed, Math.PI * 2);
+      orbit.polar = THREE.MathUtils.clamp(orbit.polar - dy * speed, 0.13, 1.42);
+    } else {
+      const view = state.view[state.station];
+      view.yaw = THREE.MathUtils.euclideanModulo(view.yaw + dx * speed * 0.7, Math.PI * 2);
+      view.pitch = THREE.MathUtils.clamp(view.pitch + dy * speed * 0.7, -1.15, 1.12);
+    }
+    scheduleDraw();
+  }
+
+  function panLayout(x, z) {
+    state.layout.x = THREE.MathUtils.clamp(state.layout.x + x, -95, 95);
+    state.layout.z = THREE.MathUtils.clamp(state.layout.z + z, -95, 95);
+  }
+
+  function zoom(logFactor, anchor) {
+    const factor = Math.exp(THREE.MathUtils.clamp(logFactor, -0.6, 0.6));
+    if (state.mode === 'orbit') {
+      state.orbit.zoom = THREE.MathUtils.clamp(state.orbit.zoom * factor, 0.48, 2.15);
+    } else if (state.mode === 'indoor') {
+      const view = state.view[state.station];
+      view.fov = THREE.MathUtils.clamp(view.fov * factor, 34, 87);
+    } else {
+      const before = anchor ? layoutPoint(anchor.x, anchor.y) : null;
+      state.layout.zoom = THREE.MathUtils.clamp(state.layout.zoom * factor, 0.34, 2.3);
+      if (before) {
+        const after = layoutPoint(anchor.x, anchor.y);
+        panLayout(before.x - after.x, before.z - after.z);
+      }
+    }
+    scheduleDraw();
+  }
+
+  const pointers = new Map();
+  function pinchSpan() {
+    const [first, second] = pointers.values();
+    return Math.hypot(second.x - first.x, second.y - first.y);
+  }
+
+  function beginLayoutGesture(pointer) {
+    const location = layoutPoint(pointer.x, pointer.y);
+    const id = shared.saving || shared.signingOut ? null : placement.hitTest(location.x, location.z, selection);
+    selectFurniture(id);
+    if (!id) {
+      layoutGesture = { kind: 'pan' };
+      return;
+    }
+    const { x, z } = layoutItems.get(id).object.position;
+    layoutGesture = { kind: 'item', id, x, z, offsetX: x - location.x, offsetZ: z - location.z };
+  }
+
+  function cancelLayoutGesture() {
+    if (layoutGesture?.kind === 'item') {
+      const { id, x, z } = layoutGesture;
+      moveFurniture(id, x, z);
+    }
+    layoutGesture = null;
+  }
+
+  function dragLayout(previous, next) {
+    if (layoutGesture?.kind === 'item') {
+      const location = layoutPoint(next.x, next.y);
+      const { id, offsetX, offsetZ } = layoutGesture;
+      moveFurniture(id, location.x + offsetX, location.z + offsetZ);
+    } else if (layoutGesture?.kind === 'pan') {
+      panByPixels(next.x - previous.x, next.y - previous.y);
+    }
+  }
+
+  function panByPixels(dx, dy) {
+    const units = layoutUnitsPerPixel(width, height);
+    panLayout(dx * units, dy * units);
+    scheduleDraw();
+  }
+
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || pointers.size >= 2) return;
+    canvas.focus({ preventScroll: true });
+    const pointer = { x: event.clientX, y: event.clientY };
+    pointers.set(event.pointerId, pointer);
+    canvas.setPointerCapture(event.pointerId);
+    canvas.classList.add('is-dragging');
+    if (state.mode === 'layout') {
+      if (pointers.size === 1) beginLayoutGesture(pointer);
+      else cancelLayoutGesture();
+    }
+  });
+
+  canvas.addEventListener('pointermove', (event) => {
+    const previous = pointers.get(event.pointerId);
+    if (!previous) return;
+    const previousSpan = pointers.size === 2 ? pinchSpan() : null;
+    const next = { x: event.clientX, y: event.clientY };
+    pointers.set(event.pointerId, next);
+    if (previousSpan === null) {
+      if (state.mode === 'layout') dragLayout(previous, next);
+      else if (state.mode === 'top') panByPixels(next.x - previous.x, next.y - previous.y);
+      else rotate(next.x - previous.x, next.y - previous.y);
+    } else {
+      const span = pinchSpan();
+      if (span > 2 && previousSpan > 2) {
+        const [first, second] = pointers.values();
+        const center = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+        zoom(Math.log(previousSpan / span), center);
+      }
+    }
+  });
+
+  function releasePointer(event) {
+    if (!pointers.has(event.pointerId)) return;
+    if (event.type === 'pointercancel' || event.type === 'lostpointercapture') cancelLayoutGesture();
+    pointers.delete(event.pointerId);
+    if (pointers.size === 0) {
+      layoutGesture = null;
+      canvas.classList.remove('is-dragging');
+    }
+  }
+
+  for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(eventName, releasePointer);
+  }
+
+  canvas.addEventListener('wheel', (event) => {
+    if (document.activeElement !== canvas || event.ctrlKey) return;
+    event.preventDefault();
+    const pixelsPerUnit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1;
+    zoom(event.deltaY * pixelsPerUnit * 0.00115, { x: event.clientX, y: event.clientY });
+  }, { passive: false });
+
+  const keyDirections = { ArrowLeft: [24, 0], ArrowRight: [-24, 0], ArrowUp: [0, 22], ArrowDown: [0, -22] };
+  canvas.addEventListener('keydown', (event) => {
+    if (Object.hasOwn(keyDirections, event.key)) {
+      const [dx, dy] = keyDirections[event.key];
+      if (state.mode === 'top') panByPixels(dx, dy);
+      else if (state.mode !== 'layout') rotate(dx, dy);
+      else if (selection) {
+        const { x, z } = layoutItems.get(selection).object.position;
+        const distance = event.shiftKey ? 0.02 : 0.1;
+        moveFurniture(selection, x + Math.sign(dx) * distance, z + Math.sign(dy) * distance);
+      }
+    }
+    else if (state.mode === 'layout' && event.key === 'Escape') selectFurniture(null);
+    else if (event.key === '+' || event.key === '=') zoom(-0.15);
+    else if (event.key === '-' || event.key === '_') zoom(0.15);
+    else if (event.key === 'Home') resetView();
+    else return;
+    event.preventDefault();
+  });
+
+  orbitButton.addEventListener('click', () => changeView('orbit'));
+  topButton.addEventListener('click', () => changeView('top'));
+  indoorButton.addEventListener('click', () => changeView('indoor'));
+  layoutUI.button.addEventListener('click', enterPlacementMode);
+  entranceButton.addEventListener('click', () => changeView('indoor', 'entrance'));
+  counterButton.addEventListener('click', () => changeView('indoor', 'counter'));
+  layoutUI.item.addEventListener('change', () => selectFurniture(layoutUI.item.value));
+  layoutUI.angle.addEventListener('change', () => setFurnitureAngle(layoutUI.angle.valueAsNumber));
+  layoutUI.angle.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') layoutUI.angle.blur();
+  });
+  layoutUI.left.addEventListener('click', () => setFurnitureAngle(placement.getAngle(selection) + 90));
+  layoutUI.right.addEventListener('click', () => setFurnitureAngle(placement.getAngle(selection) - 90));
+  layoutUI.save.addEventListener('click', savePublishedPlacement);
+  layoutUI.preview.addEventListener('click', () => {
+    if (state.mode === 'layout') changeView('orbit');
+    else enterPlacementMode();
+  });
+  layoutUI.restoreDraft.addEventListener('click', restoreBrowserDraft);
+  layoutUI.exit.addEventListener('click', exitEditor);
+  layoutUI.open.addEventListener('click', () => layoutUI.file.click());
+  layoutUI.file.addEventListener('change', loadPlacement);
+  layoutUI.reset.addEventListener('click', () => {
+    loadRequest++;
+    placement.restoreOriginal();
+    syncSelection();
+    if (!shared.conflicted) showLayoutNotice(copy.restored);
+    furnitureChanged({ draft: true });
+  });
+  editorUI.form.addEventListener('submit', signInEditor);
+  editorUI.cancel.addEventListener('click', () => editorUI.dialog.close());
+  editorUI.dialog.addEventListener('close', () => {
+    shared.loginRequest++;
+    editorUI.password.value = '';
+    editorUI.submit.disabled = false;
+  });
+  editorUI.logout.addEventListener('click', signOutEditor);
+  publishedLoad = loadPublishedPlacement();
+  document.getElementById('reset-view').addEventListener('click', resetView);
+  document.getElementById('zoom-in').addEventListener('click', () => zoom(-0.15));
+  document.getElementById('zoom-out').addEventListener('click', () => zoom(0.15));
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    showStatus(copy.contextLost);
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    renderer.shadowMap.needsUpdate = true;
+    scheduleDraw();
+  });
+  new ResizeObserver(scheduleDraw).observe(stage);
+
+  syncControls();
+  draw();
+}
+
+try {
+  startViewer();
+} catch (error) {
+  console.error(error);
+  showStatus(copy.noWebGL);
+  for (const button of document.querySelectorAll('#space-viewer button')) button.disabled = true;
+}

@@ -1,0 +1,356 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Navbar from "./Navbar.astro";
+import Footer from "./Footer.astro";
+
+interface Props {
+  lang: "zh" | "en";
+}
+
+const { lang } = Astro.props;
+const isEnglish = lang === "en";
+const copy = isEnglish ? {
+  title: "Smart Care Space 3D Tour",
+  description: "Explore the smart care space in 3D from overhead and indoor viewpoints.",
+  details: "Modeled from site photos and a floor plan. The room measures approximately 7.0 × 10.55 m. Some dimensions and details are estimates.",
+  research: "Back to research areas",
+  room: "Interactive 3D room model",
+  views: "Viewing modes",
+  orbit: "Orbit",
+  top: "Top view",
+  indoors: "Indoor view",
+  resetView: "Reset view",
+  edit: "Edit furniture",
+  stations: "Viewpoint",
+  entrance: "Entrance",
+  counter: "By the counter",
+  changes: "Furniture layout changes",
+  preview: "Preview draft",
+  publish: "Publish layout",
+  restoreDraft: "Load saved draft",
+  exit: "Exit editing",
+  logout: "Sign out",
+  tools: "Furniture placement tools",
+  item: "Furniture",
+  pick: "Choose furniture",
+  angle: "Angle (°)",
+  rotation: "Rotate furniture",
+  left: "Turn left 90°",
+  right: "Turn right 90°",
+  load: "Import layout",
+  reset: "Restore original positions",
+  loading: "Loading 3D model…",
+  enableJs: "Enable JavaScript in your browser to open the 3D model.",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  pointerHint: "Drag to rotate. Click the model to use the arrow keys or scroll to zoom.",
+  touchHint: "Drag with one finger to rotate. Pinch to zoom.",
+  login: "Sign in to edit furniture",
+  loginNote: "Enter the shared password to edit and publish the layout.",
+  password: "Shared password",
+  cancel: "Cancel",
+  submit: "Sign in",
+} : {
+  title: "智慧照護場域 3D 導覽",
+  description: "從環繞、俯視與室內視角探索智慧照護場域的 3D 模型。",
+  details: "依現場照片與平面圖建模。室內約 7.0 × 10.55 公尺，部分尺寸與細節為估算。",
+  research: "返回研究領域",
+  room: "房間 3D 互動模型",
+  views: "觀看模式",
+  orbit: "斜上環繞",
+  top: "俯視",
+  indoors: "室內視角",
+  resetView: "重設視角",
+  edit: "編輯家具",
+  stations: "站在",
+  entrance: "入口",
+  counter: "櫃臺外側",
+  changes: "家具配置調整",
+  preview: "預覽草稿",
+  publish: "發布配置",
+  restoreDraft: "載入保留草稿",
+  exit: "退出編輯",
+  logout: "登出",
+  tools: "家具擺放工具",
+  item: "家具",
+  pick: "選擇家具",
+  angle: "角度（°）",
+  rotation: "旋轉家具",
+  left: "左轉 90°",
+  right: "右轉 90°",
+  load: "載入配置檔",
+  reset: "恢復家具原位",
+  loading: "載入 3D 模型中…",
+  enableJs: "請啟用瀏覽器的 JavaScript 以開啟 3D 模型。",
+  zoomIn: "放大",
+  zoomOut: "縮小",
+  pointerHint: "拖曳旋轉。點選模型後可用方向鍵操作，或用滾輪縮放。",
+  touchHint: "單指拖曳旋轉，雙指縮放。",
+  login: "登入家具編輯",
+  loginNote: "輸入共享密碼後即可編輯與發布配置。",
+  password: "共享密碼",
+  cancel: "取消",
+  submit: "登入",
+};
+---
+
+<BaseLayout title={`${copy.title} | iCPS Lab`} description={copy.description} lang={isEnglish ? "en" : "zh-TW"}>
+  <Navbar activePath={isEnglish ? "/en/space-3d" : "/space-3d"} lang={lang} />
+  <main id="main-content" class="mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
+    <header class="mb-6 max-w-3xl">
+      <a class="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-bold text-blue-800 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" href={isEnglish ? "/en/about#research" : "/about#research"}>
+        <span aria-hidden="true">←</span>
+        {copy.research}
+      </a>
+      <h1 class="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{copy.title}</h1>
+      <p class="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">{copy.details}</p>
+      <p id="public-view-status" class="mt-2 text-sm leading-relaxed text-slate-700" role="status" hidden></p>
+    </header>
+
+    <section class="space-viewer" id="space-viewer" aria-label={copy.room} data-lang={lang}>
+      <div class="space-toolbar">
+        <div class="space-controls">
+          <div class="space-segments" role="group" aria-label={copy.views}>
+            <button id="orbit-mode" type="button" aria-pressed="true" aria-controls="room-stage">{copy.orbit}</button>
+            <button id="top-mode" type="button" aria-pressed="false" aria-controls="room-stage">{copy.top}</button>
+            <button id="indoor-mode" type="button" aria-pressed="false" aria-controls="room-stage">{copy.indoors}</button>
+          </div>
+          <div class="space-actions">
+            <button id="reset-view" type="button">{copy.resetView}</button>
+            <button id="layout-mode" class="primary-button" type="button" aria-pressed="false" aria-controls="editor-tools layout-tools room-stage">{copy.edit}</button>
+          </div>
+        </div>
+        <div class="space-stations" id="stations" hidden>
+          <span class="space-label" id="station-label">{copy.stations}</span>
+          <div class="space-segments" role="group" aria-labelledby="station-label">
+            <button id="entrance-station" type="button" aria-pressed="true" aria-controls="room-stage">{copy.entrance}</button>
+            <button id="counter-station" type="button" aria-pressed="false" aria-controls="room-stage">{copy.counter}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-editor" id="editor-tools" role="group" aria-label={copy.changes} hidden>
+        <div class="space-actions">
+          <button id="layout-preview" type="button" aria-controls="room-stage">{copy.preview}</button>
+          <button id="layout-save" class="primary-button" type="button" disabled>{copy.publish}</button>
+          <button id="layout-restore-draft" type="button" hidden>{copy.restoreDraft}</button>
+          <button id="layout-exit" type="button">{copy.exit}</button>
+          <button id="editor-logout" type="button">{copy.logout}</button>
+        </div>
+        <p class="space-label" id="layout-message" role="status" hidden></p>
+      </div>
+
+      <div class="space-editor space-placement" id="layout-tools" aria-label={copy.tools} role="group" hidden>
+        <label class="space-field">
+          <span>{copy.item}</span>
+          <select id="layout-item">
+            <option value="">{copy.pick}</option>
+          </select>
+        </label>
+        <label class="space-field">
+          <span>{copy.angle}</span>
+          <input id="layout-angle" type="number" step="any" inputmode="decimal" disabled />
+        </label>
+        <div class="space-actions" role="group" aria-label={copy.rotation}>
+          <button id="layout-left" type="button" disabled>{copy.left}</button>
+          <button id="layout-right" type="button" disabled>{copy.right}</button>
+        </div>
+        <div class="space-actions">
+          <button id="layout-open" type="button">{copy.load}</button>
+          <button id="layout-reset" type="button">{copy.reset}</button>
+          <input id="layout-file" type="file" accept=".json,application/json" hidden />
+        </div>
+      </div>
+
+      <div class="space-stage" id="room-stage">
+        <canvas id="room-canvas" tabindex="0" aria-label={copy.room} aria-describedby="view-hint">{copy.room}</canvas>
+        <canvas id="layout-overlay" aria-hidden="true" hidden></canvas>
+        <p class="space-status" id="viewer-status" role="status">{copy.loading}</p>
+        <noscript>
+          <style is:inline>#viewer-status { display: none; }</style>
+          <p class="space-status">{copy.enableJs}</p>
+        </noscript>
+        <p class="space-warning" id="layout-warning" role="status" hidden></p>
+        <div class="space-zoom" id="zoom-controls" hidden>
+          <button id="zoom-out" type="button" aria-label={copy.zoomOut}>−</button>
+          <button id="zoom-in" type="button" aria-label={copy.zoomIn}>＋</button>
+        </div>
+      </div>
+
+      <p class="space-help" id="view-hint">
+        <span class="pointer-hint" id="pointer-hint">{copy.pointerHint}</span>
+        <span class="touch-hint" id="touch-hint">{copy.touchHint}</span>
+      </p>
+    </section>
+  </main>
+  <Footer lang={lang} margin="auto" />
+
+  <dialog class="space-login" id="editor-login" aria-labelledby="editor-login-title" aria-describedby="editor-login-note">
+    <form id="editor-login-form" method="dialog">
+      <h2 id="editor-login-title">{copy.login}</h2>
+      <p id="editor-login-note">{copy.loginNote}</p>
+      <label class="space-login-field">
+        {copy.password}
+        <input id="editor-password" type="password" autocomplete="current-password" required />
+      </label>
+      <p id="editor-login-error" role="alert" hidden></p>
+      <div class="space-actions">
+        <button id="editor-login-cancel" type="button">{copy.cancel}</button>
+        <button id="editor-login-submit" class="primary-button" type="submit">{copy.submit}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script is:inline type="module" src="/space-3d/viewer.js"></script>
+</BaseLayout>
+
+<style>
+  .space-viewer, .space-login {
+    --space-border: #cbd5e1;
+    --space-accent: #1e40af;
+    --space-text: #334155;
+    --space-padded: clamp(.625rem, 2vw, 1.125rem);
+  }
+
+  .space-viewer {
+    overflow: hidden;
+    border: 1px solid var(--space-border);
+    border-radius: 1.125rem;
+    background: #fff;
+    box-shadow: 0 12px 36px rgb(15 23 42 / .08);
+  }
+
+  .space-viewer [hidden], .space-login [hidden] { display: none; }
+  .space-toolbar, .space-editor { padding: .625rem var(--space-padded); border-bottom: 1px solid var(--space-border); }
+  .space-controls, .space-stations, .space-actions, .space-placement {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .45rem;
+  }
+  .space-controls { justify-content: space-between; }
+  .space-stations { margin-top: .5rem; }
+  .space-segments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .125rem;
+    padding: .1875rem;
+    border-radius: .7rem;
+    background: #eff4f9;
+  }
+  :is(.space-viewer, .space-login) button {
+    min-height: 2.5rem;
+    padding: .4rem .65rem;
+    border: 1px solid var(--space-border);
+    border-radius: .5rem;
+    background: #fff;
+    color: var(--space-text);
+    font-size: .85rem;
+    font-weight: 700;
+  }
+  .space-segments button { border-color: transparent; background: transparent; }
+  :is(.space-viewer, .space-login) button:not(:disabled):hover { background: #e7effc; }
+  :is(.space-viewer, .space-login) button:is(.primary-button, [aria-pressed="true"]) {
+    border-color: var(--space-accent);
+    background: var(--space-accent);
+    color: #fff;
+  }
+  :is(.space-viewer, .space-login) button:is(.primary-button, [aria-pressed="true"]):not(:disabled):hover {
+    background: #1e3a8a;
+  }
+  :is(.space-viewer, .space-login) button:disabled { opacity: .55; cursor: default; }
+  :is(.space-viewer, .space-login) :is(button, canvas, input, select):focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+
+  .space-editor { background: #f8fafc; }
+  .space-label { color: var(--space-text); font-size: .85rem; line-height: 1.5; }
+  #layout-message { margin-top: .5rem; }
+  #layout-message[data-kind="error"], #editor-login-error { color: #9a3412; }
+  .space-field { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; font-size: .85rem; }
+  .space-field :is(select, input), .space-login-field input {
+    min-height: 2.5rem;
+    max-width: 100%;
+    border: 1px solid var(--space-border);
+    border-radius: .5rem;
+    padding: .35rem .55rem;
+    color: var(--space-text);
+    background: #fff;
+  }
+  #layout-angle { width: 5.25rem; }
+
+  .space-stage {
+    position: relative;
+    isolation: isolate;
+    height: clamp(22rem, 61vh, 40rem);
+    background: radial-gradient(ellipse at 48% 35%, #f7f9f4 0%, #e5ece3 62%, #d9e3da 100%);
+  }
+  .space-stage canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+  .space-stage canvas:focus-visible { outline-offset: -.25rem; }
+  .space-stage canvas.is-dragging { cursor: grabbing; }
+  #layout-overlay { z-index: 1; pointer-events: none; }
+  .space-status {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    padding: 1rem;
+    color: var(--space-text);
+    text-align: center;
+    pointer-events: none;
+  }
+  .space-warning {
+    position: absolute;
+    top: .75rem;
+    left: .75rem;
+    z-index: 2;
+    max-width: min(calc(100% - 1.5rem), 26rem);
+    padding: .4rem .65rem;
+    border: 1px solid #f8cab6;
+    border-radius: .5rem;
+    background: #fff4e7;
+    color: #9a3412;
+    font-size: .85rem;
+    pointer-events: none;
+  }
+  .space-zoom { position: absolute; right: .75rem; bottom: .75rem; z-index: 3; display: flex; gap: .375rem; }
+  .space-zoom button { min-width: 2.75rem; min-height: 2.75rem; font-size: 1.125rem; }
+  .space-help { border-top: 1px solid var(--space-border); padding: .65rem var(--space-padded); color: var(--space-text); font-size: .875rem; }
+  .touch-hint { display: none; }
+
+  .space-login {
+    width: min(26rem, calc(100% - 2rem));
+    max-height: calc(100vh - 2rem);
+    margin: auto;
+    padding: 1.25rem;
+    border: 1px solid var(--space-border);
+    border-radius: 1rem;
+    background: #fff;
+    color: var(--space-text);
+    box-shadow: 0 16px 48px rgb(15 23 42 / .20);
+  }
+  .space-login::backdrop { background: rgb(15 23 42 / .62); }
+  .space-login form, .space-login-field { display: grid; gap: .75rem; }
+  .space-login h2 { color: #0f172a; font-size: 1.25rem; font-weight: 800; }
+  .space-login p, .space-login-field { font-size: .9rem; }
+  .space-login .space-actions { justify-content: flex-end; }
+
+  @media (max-width: 640px) {
+    .space-stage { height: clamp(19rem, 52vh, 29rem); }
+  }
+  @media (pointer: coarse) {
+    :is(.space-viewer, .space-login) :is(button, select, input) { min-height: 2.75rem; }
+    :is(.space-viewer, .space-login) :is(select, input) { font-size: 1rem; }
+    .pointer-hint { display: none; }
+    .touch-hint { display: inline; }
+  }
+</style>
