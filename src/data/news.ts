@@ -131,7 +131,7 @@ export const prepareNewsContent = (content: string, lang: "zh" | "en", fallbackT
 export const newsData: NewsItem[] = [
   {
     slug: "2026-vtca-best-presentation-awards",
-    date: "2026.11.30",
+    date: "2026.11.27",
     tag: "學術榮譽",
     tagTheme: "text-amber-800 bg-amber-50 border-amber-200",
     title: "本實驗室赴日本宮崎參加 VTCA 2026，發表 12 篇論文、獲 4 項最佳發表獎",
