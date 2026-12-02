@@ -24,7 +24,6 @@ const copy = isEnglish ? {
   school: "Kaohsiung Municipal Kaohsiung Industrial High School",
   introEnd: ". Follow the numbered stops in the room to discover the lab’s projects.",
   address: "No. 419, Jiangong Rd., Baozhu Vil., Sanmin Dist., Kaohsiung City, Taiwan",
-  draftNotice: "Under construction | Content incomplete",
   tour: "3D Exhibition Tour",
   catalogueLink: "Browse exhibits ↓",
   exhibits: "Exhibits",
@@ -82,7 +81,6 @@ const copy = isEnglish ? {
   school: "高雄市立高雄高級工業職業學校",
   introEnd: "校內。沿著展間裡的編號，可以逐站認識實驗室的作品。",
   address: "高雄市三民區寶珠里建工路419號",
-  draftNotice: "建置中｜資料均未完成",
   tour: "3D 展間導覽",
   catalogueLink: "瀏覽作品 ↓",
   exhibits: "展出作品",
@@ -136,7 +134,6 @@ const copy = isEnglish ? {
 ---
 
 <BaseLayout title={`${copy.title} | iCPS Lab`} description={copy.description} lang={isEnglish ? "en" : "zh-TW"}>
-  <p class="space-draft-banner">{copy.draftNotice}</p>
   <Navbar activePath={isEnglish ? "/en/space-3d" : "/space-3d"} lang={lang} />
   <main id="main-content" class="mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
     <section class="space-viewer" id="space-viewer" aria-label={copy.room} data-lang={lang}>
@@ -355,16 +352,6 @@ const copy = isEnglish ? {
     --space-accent: #1e40af;
     --space-text: #334155;
     --space-padded: clamp(.625rem, 2vw, 1.125rem);
-  }
-
-  .space-draft-banner {
-    border-bottom: 1px solid #dbeafe;
-    padding: .375rem 1rem;
-    background: #eff6ff;
-    color: #334155;
-    font-size: .8125rem;
-    line-height: 1.5;
-    text-align: center;
   }
 
   .space-header {
