@@ -1,0 +1,72 @@
+---
+import { spaceExhibits } from "../data/spaceExhibits";
+
+interface Props { lang: "zh" | "en" }
+const { lang } = Astro.props;
+const en = lang === "en";
+const number = (id: number) => String(id).padStart(2, "0");
+// Use the same room coordinates as the 3D exhibit panels, viewed from above with the entrance below.
+const left = (x: number) => ((3.5 - x) / 7) * 100;
+const top = (z: number) => ((5.275 - z) / 10.55) * 100;
+---
+<details class="floor-guide">
+  <summary>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+      <path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2V5Z M9 3v15 M15 6v15"/>
+    </svg>
+    {en ? "Exhibit floor plan" : "展位配置圖"}
+    <span class="guide-chevron" aria-hidden="true">⌄</span>
+  </summary>
+  <div class="guide-content">
+    <div class="guide-plan">
+      <svg viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <pattern id="space-plan-floor" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#e6e4dc" stroke-width="1"/></pattern>
+        </defs>
+        <rect width="400" height="600" fill="#f8f6ef"/><rect width="400" height="600" fill="url(#space-plan-floor)"/>
+        <!-- Partition, basin, and toilet shown at the back of the supplied plan. -->
+        <path d="M1 2h187v128m0 28v40H1" fill="none" stroke="#8c9a9e" stroke-width="6"/>
+        <g fill="#dde5e5" stroke="#acbaba" stroke-width="2"><rect x="110" y="4" width="35" height="26" rx="5"/><ellipse cx="24" cy="104" rx="17" ry="12"/></g>
+        <!-- Two beds along the same side, a low cabinet, and the L-shaped counter. -->
+        <g fill="#dce9ed" stroke="#91abb4" stroke-width="2.5">
+          <rect x="278" y="33" width="113" height="56" rx="5"/><rect x="278" y="166" width="113" height="56" rx="5"/>
+        </g>
+        <g fill="#f2f8f8" stroke="#bccdd0" stroke-width="2"><rect x="365" y="39" width="19" height="44" rx="5"/><rect x="365" y="172" width="19" height="44" rx="5"/></g>
+        <path d="M4 373h107v-90h33v105q0 9-9 9H4Z" fill="#d7d9d2" stroke="#a8afaa" stroke-width="2.5"/>
+        <rect x="291" y="268" width="97" height="27" rx="3" fill="#dfd4bd" stroke="#b4a892" stroke-width="2.5"/>
+        <path d="M382 596h15V4H4v592h276" fill="none" stroke="#667780" stroke-width="5" stroke-linejoin="round"/>
+      </svg>
+      {spaceExhibits.map((work) => (
+        <a class="plan-pin" style={`left:${left(work.position[0])}%;top:${top(work.position[2])}%`}
+          href={`#space-exhibit-${work.id}`} data-exhibit-open={work.id} data-map-exhibit={work.id}
+          aria-label={`${number(work.id)} · ${work.code} · ${work[lang].title}`}>
+          <span>{number(work.id)}</span>
+        </a>
+      ))}
+      <span class="plan-entry">{en ? "↑ Entrance" : "↑ 入口"}</span>
+    </div>
+    <div class="guide-key">
+      <p>{en ? "This plan follows the original exhibit layout, with the entrance at the bottom. Select a number to see a project and its poster. The 3D tour shows the current furniture arrangement." : "這張圖依原始展位配置繪製，入口在圖的下方。點選編號可看作品與海報，家具的最新位置請見 3D 展間。"}</p>
+      <ol>{spaceExhibits.map((work) => <li><span>{number(work.id)}</span> {work.code}</li>)}</ol>
+    </div>
+  </div>
+</details>
+<style>
+  .floor-guide { margin: 1rem 0 1.25rem; background: white; border: 1px solid #cbd5e1; border-radius: .8rem; color: #22364a; }
+  summary { list-style: none; cursor: pointer; display: flex; gap: .65rem; align-items: center; font-weight: 700; min-height: 3rem; padding: .65rem 1rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary:focus-visible, .plan-pin:focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; border-radius: .4rem; }
+  .guide-chevron { margin-left: auto; font-size: 1.25rem; line-height: 1; }
+  details[open] .guide-chevron { transform: rotate(180deg); }
+  .guide-content { border-top: 1px solid #e2e8f0; padding: 1.25rem; display: flex; align-items: flex-start; justify-content: center; gap: clamp(1.25rem, 4vw, 3rem); flex-wrap: wrap; }
+  .guide-plan { position: relative; width: min(100%, 17rem); aspect-ratio: 400/600; margin-bottom: 1.35rem; }
+  .guide-plan svg { display: block; width: 100%; height: 100%; }
+  .plan-pin { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 34px; height: 34px; text-decoration: none; }
+  .plan-pin span { background: #164e63; color: white; font: 700 .73rem/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; border: 2px solid white; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; box-shadow: 0 1px 3px #1e293b40; }
+  .plan-pin:hover span, .plan-pin:focus-visible span { background: #0369a1; }
+  .plan-entry { position: absolute; top: 100%; right: 2%; color: #475569; font-size: .78rem; font-weight: 700; }
+  .guide-key { width: min(100%, 21rem); color: #475569; font-size: .9rem; line-height: 1.65; }
+  .guide-key ol { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem .8rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+  .guide-key li { color: #1e293b; font-weight: 600; }
+  .guide-key li span { color: #55707d; font-size: .77rem; margin-right: .2rem; font-variant-numeric: tabular-nums; }
+</style>

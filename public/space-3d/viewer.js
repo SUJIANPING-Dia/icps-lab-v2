@@ -3,6 +3,7 @@ import { buildArchitecture } from './architecture.js';
 import { buildFurniture } from './furniture.js';
 import { createPlacement } from './placement.js';
 import { createExhibitTour } from './exhibit-tour.js';
+import { createExhibitDisplays } from './exhibit-displays.js';
 
 const english = document.getElementById('space-viewer').dataset.lang === 'en';
 const copy = english ? {
@@ -266,6 +267,7 @@ function startViewer() {
   const placement = createPlacement(furniture, room, copy);
   const originalLayout = placement.serialize();
   const layoutItems = new Map(placement.items.map((item) => [item.id, item]));
+  const displays = createExhibitDisplays(scene, stage, layoutItems, scheduleDraw);
   const counter = layoutItems.get('counter').object;
   const counterStart = { position: counter.position.clone(), yaw: counter.rotation.y };
   const overlayContext = layoutUI.overlay.getContext('2d');
@@ -457,6 +459,7 @@ function startViewer() {
       orbitRadius = frameRoom(camera.aspect, orbitNormal(overview.azimuth, overview.polar));
     }
     const activeCamera = placeCamera();
+    displays.setVisible(state.mode !== 'layout');
     renderer.render(scene, activeCamera);
     status.hidden = true;
     zoomControls.hidden = false;
@@ -464,7 +467,7 @@ function startViewer() {
       exhibitTour?.hide();
       drawLayoutOutline();
     } else {
-      exhibitTour?.update(activeCamera, width, height);
+      exhibitTour?.update(activeCamera, width, height, displays, state.mode);
     }
   }
 
@@ -929,10 +932,12 @@ function startViewer() {
     scheduleDraw();
   }
 
+  let posterTap = null;
   canvas.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || pointers.size >= 2) return;
     canvas.focus({ preventScroll: true });
     const pointer = { x: event.clientX, y: event.clientY };
+    posterTap = pointers.size === 0 && state.mode !== 'layout' ? { ...pointer, id: event.pointerId } : null;
     pointers.set(event.pointerId, pointer);
     canvas.setPointerCapture(event.pointerId);
     canvas.classList.add('is-dragging');
@@ -947,6 +952,7 @@ function startViewer() {
     if (!previous) return;
     const previousSpan = pointers.size === 2 ? pinchSpan() : null;
     const next = { x: event.clientX, y: event.clientY };
+    if (posterTap && Math.hypot(next.x - posterTap.x, next.y - posterTap.y) > 5) posterTap = null;
     pointers.set(event.pointerId, next);
     if (previousSpan === null) {
       if (state.mode === 'layout') dragLayout(previous, next);
@@ -964,6 +970,12 @@ function startViewer() {
 
   function releasePointer(event) {
     if (!pointers.has(event.pointerId)) return;
+    if (event.type === 'pointerup' && posterTap?.id === event.pointerId && state.mode !== 'layout') {
+      const cameraForPick = state.mode === 'top' ? layoutCamera : camera;
+      const id = displays.pick(event.clientX, event.clientY, cameraForPick, canvas);
+      if (id) exhibitTour?.open(id, canvas);
+    }
+    posterTap = null;
     if (event.type === 'pointercancel' || event.type === 'lostpointercapture') cancelLayoutGesture();
     pointers.delete(event.pointerId);
     if (pointers.size === 0) {
