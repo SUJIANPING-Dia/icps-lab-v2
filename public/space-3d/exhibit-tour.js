@@ -25,8 +25,9 @@ export function createExhibitTour(stage, controls) {
   const progress = document.getElementById('exhibit-progress');
   const previous = document.getElementById('exhibit-previous');
   const next = document.getElementById('exhibit-next');
+  const inspect = document.getElementById('inspect-equipment');
   const projected = new Vector3();
-  let opener, index = 0;
+  let opener, inspectHandler, index = 0;
 
   function showDetails(exhibit) {
     index = choices.indexOf(exhibit);
@@ -70,6 +71,13 @@ export function createExhibitTour(stage, controls) {
   previous.disabled = next.disabled = choices.length < 2;
   previous.addEventListener('click', () => step(-1));
   next.addEventListener('click', () => step(1));
+  inspect.addEventListener('click', () => {
+    if (!inspectHandler) return;
+    const id = choices[index].dataset.exhibitOpen;
+    opener = null;
+    dialog.close();
+    inspectHandler(id);
+  });
   for (const target of document.querySelectorAll('[data-exhibit-open]')) {
     target.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -127,5 +135,5 @@ export function createExhibitTour(stage, controls) {
     }
   }
 
-  return { hide, update, open };
+  return { hide, update, open, onInspect(fn) { inspectHandler = fn; inspect.hidden = !fn; } };
 }

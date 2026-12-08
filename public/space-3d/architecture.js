@@ -4,6 +4,7 @@ const WIDTH = 7;
 const DEPTH = 10.55;
 const HEIGHT = 2.92;
 const THICKNESS = .13;
+const BED_WALL_COLUMN = { z: .90, width: .34, depth: .235 };
 const ENTRY_DOOR = { x: -2.155, width: 1.70, bottom: 0, top: 2.12 };
 const ENTRY_WINDOW = { x: 1.06, width: 2.38, bottom: .91, top: 2.50 };
 const REAR_WINDOWS = [
@@ -40,7 +41,11 @@ function canvasTexture(width, height, paint) {
 }
 
 function woodFloorTexture() {
-  return canvasTexture(1408, 2110, (ctx, width, height) => {
+  return canvasTexture(1408, 2110, (ctx, imageWidth, imageHeight) => {
+    // Boards run across the room in the entrance and reverse views.
+    ctx.translate(imageWidth, 0);
+    ctx.rotate(Math.PI / 2);
+    const width = imageHeight, height = imageWidth;
     const random = seededRandom(167143);
     const plankWidth = 32;
     ctx.fillStyle = '#a38360';
@@ -49,9 +54,9 @@ function woodFloorTexture() {
     for (let x = 0; x < width; x += plankWidth) {
       for (let y = -random() * 240; y < height;) {
         const length = 190 + random() * 126;
-        const hue = 30 + random() * 7;
-        const saturation = 25 + random() * 10;
-        const lightness = 48 + random() * 8;
+        const hue = 32 + random() * 4;
+        const saturation = 25 + random() * 6;
+        const lightness = 52 + random() * 4;
         const grain = ctx.createLinearGradient(x, 0, x + plankWidth, 0);
         grain.addColorStop(0, 'hsl(' + hue + ' ' + saturation + '% ' + (lightness - 2) + '%)');
         grain.addColorStop(.38, 'hsl(' + hue + ' ' + saturation + '% ' + (lightness + 2) + '%)');
@@ -98,6 +103,57 @@ function woodFloorTexture() {
   });
 }
 
+// The stone finish ends at the two fabric dividers, including across the open passage.
+function washroomFloor(fixed) {
+  const lowX = .233, lowZ = 1.788;
+  const w = WIDTH / 2 - lowX, d = DEPTH / 2 - lowZ;
+  const stone = canvasTexture(448, 480, (ctx, width, height) => {
+    const random = seededRandom(2113);
+    const field = Float32Array.from({ length: 128 * 128 }, random);
+    const sample = (x, y) => {
+      const ix = Math.floor(x), iy = Math.floor(y);
+      const tx = x - ix, ty = y - iy;
+      const u = tx * tx * (3 - 2 * tx), v = ty * ty * (3 - 2 * ty);
+      const i = ((iy & 127) << 7) + (ix & 127);
+      const j = ((iy & 127) << 7) + ((ix + 1) & 127);
+      return (field[i] * (1 - u) + field[j] * u) * (1 - v)
+        + (field[(i + 128) & 16383] * (1 - u) + field[(j + 128) & 16383] * u) * v;
+    };
+    const pixels = ctx.createImageData(width, height);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const cloud = sample(x * .036, y * .036);
+        const warp = .62 * sample(x * .018 + 3, y * .019 + 8) + .22 * cloud
+          + .16 * sample(x * .12, y * .12);
+        const ridge = Math.abs(sample(x * .042 + warp * 3.5, y * .017 + warp * 2 + x * .016) - .54);
+        const grain = 208 + cloud * 13 + random() * 3 - 20 * Math.exp(-ridge * 25);
+        const index = (y * width + x) * 4;
+        pixels.data[index] = grain - 3;
+        pixels.data[index + 1] = grain;
+        pixels.data[index + 2] = grain + 1;
+        pixels.data[index + 3] = 255;
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+    ctx.lineWidth = .65;
+    ctx.strokeStyle = 'rgba(108,117,116,.22)';
+    ctx.beginPath();
+    for (let x = 0; x < width; x += width * .6 / w) {
+      ctx.moveTo(x, 0); ctx.lineTo(x, height);
+    }
+    for (let y = 0; y < height; y += height * .6 / d) {
+      ctx.moveTo(0, y); ctx.lineTo(width, y);
+    }
+    ctx.stroke();
+  });
+  const tile = new THREE.Mesh(new THREE.PlaneGeometry(w, d),
+    new THREE.MeshStandardMaterial({ map: stone, roughness: .64, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  tile.rotation.x = -Math.PI / 2;
+  tile.position.set(lowX + w / 2, .003, lowZ + d / 2);
+  tile.receiveShadow = true;
+  fixed.add(tile);
+}
+
 function floor(fixed) {
   box(fixed, [WIDTH + 2 * THICKNESS, .145, DEPTH + 2 * THICKNESS], [0, -.078, 0], standard(0x8f8a80));
   const finish = new THREE.MeshStandardMaterial({ map: woodFloorTexture(), roughness: .78 });
@@ -105,6 +161,7 @@ function floor(fixed) {
   parquet.rotation.x = -Math.PI / 2;
   parquet.receiveShadow = true;
   fixed.add(parquet);
+  washroomFloor(fixed);
 }
 
 function curtain(parent, center, width, top, bottom, z, inward) {
@@ -237,7 +294,6 @@ function doorway(group) {
   for (const side of [-1, 1]) {
     const hinge = new THREE.Group();
     hinge.position.set(x + side * (width / 2 - .041), 0, z + .013);
-    hinge.rotation.y = side * Math.PI * (side < 0 ? .46 : .44);
     group.add(hinge);
     box(hinge, [leafWidth, leafHeight, .046], [-side * leafWidth / 2, leafHeight / 2 + .016, 0], leaf);
     for (const facing of [-1, 1]) {
@@ -247,9 +303,9 @@ function doorway(group) {
   }
 }
 
-function airConditioner(group) {
+function airConditioner(group, x) {
   const unit = new THREE.Group();
-  unit.position.set(1.05, 2.51, DEPTH / 2);
+  unit.position.set(x, 2.51, DEPTH / 2);
   unit.rotation.y = Math.PI;
   group.add(unit);
 
@@ -428,8 +484,9 @@ function ceiling(roof) {
     blade: standard(0x836044, .66),
     chain: standard(0x5b5549, .5, .24),
   };
-  addCeilingFan(roof, -.23, -2.04, .28, finish);
-  addCeilingFan(roof, -.23, 2.13, .70, finish);
+  addCeilingFan(roof, -.23, -3.17, .28, finish);
+  addCeilingFan(roof, -.23, 0, .70, finish);
+  addCeilingFan(roof, -.23, 3.17, .51, finish);
 }
 
 export function buildArchitecture() {
@@ -452,6 +509,12 @@ export function buildArchitecture() {
   box(walls.east, [.017, .088, DEPTH], [WIDTH / 2 - .009, .044, 0], trim);
   box(walls.west, [.017, .088, DEPTH], [-WIDTH / 2 + .009, .044, 0], trim);
 
+  // The gray lower wall on the bed side stops at the projecting column near the cabinet.
+  const cladStart = BED_WALL_COLUMN.z + BED_WALL_COLUMN.width / 2;
+  const cladEnd = DEPTH / 2, cladLength = cladEnd - cladStart;
+  box(walls.west, [.026, 1.025, cladLength], [-WIDTH / 2 + .014, .599, (cladStart + cladEnd) / 2], standard(0x938d84, .95));
+  box(walls.west, [.033, .038, cladLength], [-WIDTH / 2 + .017, 1.112, (cladStart + cladEnd) / 2], standard(0x817c72));
+
   endWall(walls.entry, 1, [ENTRY_DOOR, ENTRY_WINDOW], plaster, trim);
   endWall(walls.rear, -1, REAR_WINDOWS, plaster, trim);
   doorway(walls.entry);
@@ -466,14 +529,18 @@ export function buildArchitecture() {
   curtain(walls.entry, ENTRY_WINDOW.x, ENTRY_WINDOW.width, 2.61, .79, -DEPTH / 2, 1);
 
   indoorColumn(walls.east, WIDTH / 2, -.03, -Math.PI / 2, .33, .052, plaster, trim);
-  indoorColumn(walls.west, -WIDTH / 2, .12, Math.PI / 2, .34, .30, plaster, trim);
+  indoorColumn(walls.west, -WIDTH / 2, BED_WALL_COLUMN.z, Math.PI / 2,
+    BED_WALL_COLUMN.width, BED_WALL_COLUMN.depth, plaster, trim);
   indoorColumn(walls.rear, .038, DEPTH / 2, Math.PI, .33, .32, plaster, trim);
-  airConditioner(walls.rear);
+  for (const x of [-.94, 1.05]) airConditioner(walls.rear, x);
 
   outlet(walls.entry, -1.13, .237, -DEPTH / 2, 0, true);
   outlet(walls.entry, -.93, .237, -DEPTH / 2, 0);
   outlet(walls.entry, .96, .237, -DEPTH / 2, 0);
   outlet(walls.entry, 1.21, .237, -DEPTH / 2, 0);
+  for (const x of [-1.60, -1.39, 1.85, 2.06]) {
+    outlet(walls.rear, x, .237, DEPTH / 2, Math.PI);
+  }
   outlet(walls.east, WIDTH / 2, .24, .94, -Math.PI / 2, true);
   outlet(walls.east, WIDTH / 2, .24, 1.15, -Math.PI / 2);
 

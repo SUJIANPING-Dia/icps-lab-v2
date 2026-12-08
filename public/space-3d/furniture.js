@@ -212,7 +212,7 @@ function cabinetDoor(parent, colors, centerX, width, handleSide, z) {
 
 function makeCounter(parent, colors) {
   const counter = assembly(parent, 'Blue and white reception counter', 3.493, -1.291, Math.PI);
-  const { white, laminate, blue, plinth, cabinetInterior, dark, cartonGreen } = colors;
+  const { white, laminate, blue, plinth, cabinetInterior, dark } = colors;
 
   const points = counterFootprint().getPoints(12);
   if (points.at(-1).equals(points[0])) points.pop();
@@ -288,11 +288,6 @@ function makeCounter(parent, colors) {
     cylinder(counter, plinth, x, 0.878, 0.241, 0.016, 0.016, 0.003, false);
   }
 
-  for (let i = 0; i < 2; i++) {
-    const y = 0.907 + i * 0.062;
-    box(counter, white, 2.23 - i * 0.008, y, -1.388, 0.122, 0.062, 0.15);
-    box(counter, cartonGreen, 2.23 - i * 0.008, y - 0.016, -1.388, 0.123, 0.016, 0.151);
-  }
 }
 
 function caster(parent, colors, x, z, radius = 0.035) {
@@ -327,6 +322,80 @@ function makeTelevision(parent, colors) {
   bentTube(tv, dark, [[0.26, 1.07, -0.035], [0.20, 0.68, -0.121], [0.02, 0.34, -0.258], [-0.24, 0.012, -0.53]], 0.006, 20);
 }
 
+// This black workstation is beside the TV in the reverse view, without an exhibit label.
+function makeEntranceWorkbench(parent, colors) {
+  const bench = assembly(parent, 'Black workstation by the entrance window', 2.42, -5.01);
+  markPlacement(bench, '入口工作臺', rectangleOutline(-.93, -.205, .93, .205));
+  const { stand, dark, screen, steel, silver, white } = colors;
+  // Solid left cabinet; open rectangular frame and pale inset door on the right.
+  box(bench, stand, -.686, .411, 0, .413, .68, .383);
+  for (const x of [-.865, -.505, .495, .895]) {
+    for (const z of [-.147, .147]) caster(bench, colors, x, z, .031);
+  }
+  box(bench, stand, .70, .39, 0, .444, .649, .39);
+  box(bench, colors.cabinetInterior, .70, .371, .197, .396, .546, .012);
+  box(bench, dark, .85, .596, .209, .020, .068, .012);
+  box(bench, stand, .694, .725, 0, .473, .046, .404);
+  box(bench, stand, -.14, .70, 0, 1.53, .079, .394);
+
+  const hood = new THREE.Shape();
+  hood.moveTo(-.894, .739);
+  hood.lineTo(.493, .739);
+  hood.lineTo(.493, 1.038);
+  hood.lineTo(-.398, 1.038);
+  hood.lineTo(-.894, .818);
+  hood.closePath();
+  mesh(bench, shapeExtrusion(hood, .365, .003), stand, 0, 0, -.184);
+  for (const x of [-.409, .04, .442]) {
+    box(bench, dark, x, .884, .184, .012, .269, .012);
+  }
+  box(bench, steel, .335, .908, .193, .037, .101, .010);
+  box(bench, dark, .335, .907, .2, .008, .056, .006);
+  roundedPanel(bench, stand, .526, 1.186, -.09, .489, .288, .030, .009);
+  roundedPanel(bench, screen, .526, 1.186, -.072, .462, .259, .006, .004);
+  box(bench, stand, .526, .920, -.12, .043, .392, .044);
+  box(bench, dark, .526, .755, -.11, .181, .037, .13);
+  // A white cylindrical device on a short swivel stand is visible on the sloping housing.
+  cylinder(bench, white, -.399, 1.045, -.008, .040, .04, .012);
+  rod(bench, silver, [-.399, 1.05, -.008], [-.399, 1.105, -.008], .010);
+  cylinder(bench, white, -.399, 1.175, -.008, .023, .023, .142);
+  // The tall wrapped flat panel stands against the wall, behind the right edge of the TV.
+  const covered = assembly(parent, 'Wrapped panel behind television', 1.19, -5.157);
+  markPlacement(covered, '展示板', rectangleOutline(-.236, -.035, .236, .068));
+  roundedPanel(covered, colors.white, 0, .787, 0, .47, 1.475, .057, .021).rotation.x = -.043;
+  box(covered, stand, 0, .042, .014, .469, .058, .105);
+}
+
+function makeCounterSeating(parent, colors) {
+  function seat(name, x, z, yaw, padded) {
+    const chair = assembly(parent, name, x, z, yaw);
+    markPlacement(chair, '櫃檯座椅', rectangleOutline(-.216, -.23, .216, .231));
+    const finish = padded ? colors.chairGold : colors.white;
+    const frame = padded ? colors.stand : colors.white;
+    const cushion = roundedPanel(chair, finish, 0, .442, 0, .402, .381, padded ? .067 : .031, .068);
+    cushion.rotation.x = -Math.PI / 2;
+    for (const side of [-1, 1]) {
+      const x = side * .158;
+      for (const z of [-.14, .14]) rod(chair, frame, [x * 1.19, .016, z * 1.34], [x, .433, z], .012);
+      rod(chair, frame, [x, .424, -.143], [x, .744, -.208], .012);
+    }
+    if (padded) {
+      const back = roundedPanel(chair, finish, 0, .761, -.203, .365, .234, .056, .080);
+      back.rotation.x = -.095;
+    } else {
+      for (let i = 0; i < 5; i++) {
+        roundedPanel(chair, finish, 0, .558 + i * .047, -.168 - i * .011, .373, .032, .023, .012);
+      }
+    }
+  }
+  seat('Yellow padded chair behind counter', 3.219, .135, -1.36, true);
+  seat('White slatted chair behind counter', 2.603, -.072, -2.75, false);
+  const board = assembly(parent, 'Stored panel against partition', 2.95, 1.632);
+  markPlacement(board, '展示板', rectangleOutline(-.35, -.08, .35, .088));
+  const boardFace = roundedPanel(board, colors.storedPanel, 0, .658, 0, .695, 1.318, .030, .010);
+  boardFace.rotation.x = .113;
+}
+
 function partition(parent, colors, x, z, width, height, angle = 0) {
   const panel = assembly(parent, 'Fabric partition', x, z, angle);
   markPlacement(panel, '灰色隔板', rectangleOutline(-width / 2, -0.041, width / 2, 0.041));
@@ -335,11 +404,58 @@ function partition(parent, colors, x, z, width, height, angle = 0) {
   box(panel, fabric, 0, height / 2, 0, width - 0.014, height - 0.014, 0.082);
 }
 
+function bedEndboard(bed, colors, end, brown) {
+  const width = .89, height = end < 0 ? .43 : .395;
+  const y = .435 + height / 2;
+  const shape = roundedOutline(width, height, .057);
+  for (const cx of [-.325, .325]) {
+    const hole = new THREE.Path();
+    const cy = height / 2 - .066, w = .071, h = .029, r = .014;
+    hole.moveTo(cx - w + r, cy - h);
+    hole.quadraticCurveTo(cx - w, cy - h, cx - w, cy - h + r);
+    hole.lineTo(cx - w, cy + h - r);
+    hole.quadraticCurveTo(cx - w, cy + h, cx - w + r, cy + h);
+    hole.lineTo(cx + w - r, cy + h);
+    hole.quadraticCurveTo(cx + w, cy + h, cx + w, cy + h - r);
+    hole.lineTo(cx + w, cy - h + r);
+    hole.quadraticCurveTo(cx + w, cy - h, cx + w - r, cy - h);
+    hole.closePath();
+    shape.holes.push(hole);
+  }
+  const depth = .046;
+  const shell = shapeExtrusion(shape, depth, .005);
+  shell.translate(0, 0, -depth / 2);
+  mesh(bed, shell, brown ? colors.oakFrame : colors.bedFrame, end * 1.008, y, 0).rotation.y = Math.PI / 2;
+  roundedPanel(bed, brown ? colors.deepWood : colors.bedInset,
+    end * 1.008, y - .035, 0, .79, height * .45, depth + .016, .025).rotation.y = Math.PI / 2;
+}
+
+function bedding(bed, colors) {
+  const pillow = new THREE.SphereGeometry(1, 28, 14);
+  const positions = pillow.getAttribute('position');
+  const soften = (n, power) => Math.sign(n) * Math.abs(n) ** power;
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
+    positions.setXYZ(i, .199 * soften(x, .5),
+      .075 * soften(y, .82) + .003 * Math.sin(15 * z + 6 * x) * (1 - y * y),
+      .338 * soften(z, .45));
+  }
+  pillow.computeVertexNormals();
+  mesh(bed, pillow, colors.pillow, -.735, .641, 0).rotation.z = -.14;
+  // A folded sheet sits at the foot of each bed. Leave the rest of the mattress exposed.
+  for (let layer = 0; layer < 3; layer++) {
+    const sheet = roundedPanel(bed, colors.blanket, .687 - layer * .007, .576 + layer * .009,
+      .012 + layer * .006, .389 - layer * .016, .717 - layer * .008, .015, .023);
+    sheet.rotation.x = -Math.PI / 2;
+    sheet.rotation.z = .015 * (layer - 1);
+  }
+}
+
 function makeBed(parent, colors, z, id, label) {
   const bed = assembly(parent, 'Adjustable care bed', -2.376, z);
   bed.scale.set(0.948, 1, 1.071);
   markPlacement(bed, label, rectangleOutline(-1.054, -0.467, 1.054, 0.467), { id });
-  const { steel, dark, bedFrame, bedPad, blanket, bedInset } = colors;
+  const { steel, bedFrame, bedPad } = colors;
   box(bed, bedFrame, 0, 0.339, 0, 1.793, 0.096, 0.825);
   box(bed, steel, 0, 0.192, 0, 1.43, 0.054, 0.615);
   for (const x of [-0.803, 0.803]) {
@@ -353,28 +469,22 @@ function makeBed(parent, colors, z, id, label) {
   }
   roundedPanel(bed, bedFrame, 0, 0.423, 0, 1.955, 0.895, 0.064, 0.057).rotation.x = -Math.PI / 2;
   roundedPanel(bed, bedPad, 0, 0.507, 0, 1.879, 0.819, 0.107, 0.068).rotation.x = -Math.PI / 2;
-  roundedPanel(bed, bedPad, -0.69, 0.592, 0, 0.348, 0.613, 0.069, 0.088).rotation.x = -Math.PI / 2;
-  roundedPanel(bed, blanket, 0.201, 0.572, 0.004, 1.196, 0.752, 0.025, 0.043).rotation.x = -Math.PI / 2;
-
-  for (const end of [-1, 1]) {
-    const x = end * 1.008;
-    const headExtra = end === -1 ? 0.082 : 0;
-    roundedPanel(bed, bedFrame, x, 0.569 + headExtra / 2, 0, 0.882, 0.29 + headExtra, 0.076, 0.059).rotation.y = Math.PI / 2;
-    roundedPanel(bed, bedInset, x + end * 0.041, 0.56 + headExtra, 0, 0.64, 0.113, 0.009, 0.019).rotation.y = Math.PI / 2;
-    roundedPanel(bed, dark, x + end * 0.042, 0.666 + headExtra, 0, 0.242, 0.035, 0.007, 0.017).rotation.y = Math.PI / 2;
-  }
-  for (const z of [-0.444, 0.444]) {
-    bentTube(bed, bedFrame, [[-0.56, 0.41, z], [-0.6, 0.62, z], [-0.52, 0.673, z], [0.31, 0.673, z], [0.41, 0.607, z], [0.37, 0.419, z]], 0.023);
-    rod(bed, bedFrame, [-0.53, 0.545, z], [0.38, 0.545, z], 0.017);
-    for (const x of [-0.335, -0.07, 0.204]) {
-      rod(bed, bedFrame, [x, 0.433, z], [x, 0.651, z], 0.014);
+  bedding(bed, colors);
+  for (const end of [-1, 1]) bedEndboard(bed, colors, end, id === 'farBed');
+  for (const side of [-.433, .433]) {
+    rod(bed, steel, [-.82, .473, side], [.82, .473, side], .019);
+    for (const x of [-.64, -.10, .54]) {
+      rod(bed, bedFrame, [x - .045, .39, side], [x + .042, .471, side], .015);
     }
   }
 }
 
 function makeWoodCabinet(parent, colors) {
-  const cabinet = assembly(parent, 'Woodgrain storage cabinet', -2.37, 0.33);
-  markPlacement(cabinet, '木紋矮櫃', rectangleOutline(-0.775, -0.225, 0.775, 0.225), { id: 'woodCabinet' });
+  // Keep the published layout's pivot. The blue cart shares this assembly along
+  // the wall; allow its full photographed width beside the wooden desktop.
+  const station = assembly(parent, 'Woodgrain storage cabinet', -2.37, 0.33);
+  markPlacement(station, '木紋矮櫃', rectangleOutline(-1.092, -.275, .975, .225), { id: 'woodCabinet' });
+  const cabinet = assembly(station, 'Cabinet body', .20);
   const { cabinetWood, cabinetToeKick } = colors;
   box(cabinet, cabinetToeKick, 0, 0.034, -0.008, 1.475, 0.065, 0.409);
   box(cabinet, cabinetWood, 0, 0.087, -0.007, 1.51, 0.046, 0.419);
@@ -395,7 +505,7 @@ function gatheredCurtain(parent, material, x, z, angle, width) {
   const curtain = assembly(parent, 'Gathered privacy curtain', x, z, angle);
   markPlacement(curtain, '隱私簾', rectangleOutline(-width / 2, -0.047, width / 2, 0.047));
   const columns = 50;
-  const rows = 8;
+  const rows = 24;
   const vertices = [];
   const faces = [];
   for (let row = 0; row <= rows; row++) {
@@ -403,10 +513,11 @@ function gatheredCurtain(parent, material, x, z, angle, width) {
     for (let col = 0; col <= columns; col++) {
       const u = col / columns;
       const fold = Math.sin(u * Math.PI * 15);
+      const gather = 1 - .47 * Math.exp(-((v - .54) ** 2) / .027);
       vertices.push(
-        (u - 0.5) * width * (0.88 + v * 0.12),
-        2.85 - v * 2.39 + fold * 0.021 * v ** 4,
-        0.036 * fold * (0.64 + 0.36 * v) + 0.011 * Math.sin(u * 15 + 6 * v),
+        (u - 0.5) * width * gather,
+        2.85 - v * 2.57 + fold * 0.019 * v ** 4,
+        .039 * fold * gather + .008 * Math.sin(u * 15 + 6 * v),
       );
       if (row < rows && col < columns) {
         const i = row * (columns + 1) + col;
@@ -420,14 +531,15 @@ function gatheredCurtain(parent, material, x, z, angle, width) {
   geometry.setIndex(faces);
   geometry.computeVertexNormals();
   mesh(curtain, geometry, material, 0, 0, 0);
+  const tieback = cylinder(curtain, material, 0, 2.85 - .54 * 2.57, 0, width * .272, width * .272, .049);
+  tieback.scale.z = .038 / (width * .272);
 }
 
 function makePrivacyCurtain(parent, colors) {
   const area = assembly(parent, 'L-shaped bed privacy curtain');
   box(area, colors.track, -2.043, 2.878, 3.193, 2.902, 0.034, 0.029, false);
   box(area, colors.track, -0.592, 2.878, 4.024, 0.029, 0.034, 1.662, false);
-  gatheredCurtain(area, colors.privacyCurtain, -3.118, 3.193, 0, 0.66);
-  gatheredCurtain(area, colors.privacyCurtain, -0.592, 4.547, Math.PI / 2, 0.55);
+  gatheredCurtain(area, colors.privacyCurtain, -3.25, 3.193, 0, .39);
 }
 
 function ovalBowl(parent, material, y, z, radius, depth, scaleZ) {
@@ -441,9 +553,9 @@ function ovalBowl(parent, material, y, z, radius, depth, scaleZ) {
 }
 
 function makeWashbasin(parent, colors) {
-  const basin = assembly(parent, 'Bathroom washbasin', 1.32, 4.968);
+  const basin = assembly(parent, 'Bathroom washbasin', .565, 4.57, -Math.PI / 2);
   markPlacement(basin, '洗手盆', rectangleOutline(-0.324, -0.262, 0.324, 0.274));
-  const { ceramic, chrome, silver } = colors;
+  const { ceramic, dark, silver } = colors;
   const rim = roundedOutline(0.64, 0.515, 0.058);
   const opening = new THREE.Path();
   opening.absellipse(0, 0.045, 0.220, 0.169, 0, 2 * Math.PI, true);
@@ -451,10 +563,13 @@ function makeWashbasin(parent, colors) {
   planSlab(basin, ceramic, rim, 0.827, 0.044, 0.004);
   ovalBowl(basin, ceramic, 0.872, -0.045, 0.245, 0.176, 0.815);
   cylinder(basin, silver, 0, 0.736, -0.045, 0.019, 0.019, 0.004, false);
-  cylinder(basin, chrome, 0, 0.887, 0.168, 0.038, 0.032, 0.023);
-  bentTube(basin, chrome, [[0, 0.894, 0.168], [0, 0.971, 0.167], [0, 0.994, 0.125], [0, 0.984, 0.042], [0, 0.959, 0.026]], 0.015, 18);
-  box(basin, chrome, 0.055, 0.894, 0.157, 0.033, 0.014, 0.02);
-  bentTube(basin, chrome, [[0, 0.708, -0.026], [0, 0.59, -0.022], [0, 0.555, 0.043], [0, 0.595, 0.27]], 0.022, 14);
+  cylinder(basin, dark, 0, .968, .168, .018, .018, .194);
+  box(basin, dark, 0, 1.014, .099, .027, .025, .148);
+  for (const x of [-.29, .29]) {
+    for (const z of [-.222, .222]) box(basin, dark, x, .416, z, .023, .83, .023);
+    box(basin, dark, x, .09, 0, .023, .023, .455);
+  }
+  box(basin, dark, 0, .09, .222, .601, .023, .023);
 }
 
 function makeToilet(parent, colors) {
@@ -478,9 +593,10 @@ export function buildFurniture() {
     blue: matte('#5196af', 0.56),
     plinth: matte('#6e6d66', 0.66, 0.2),
     cabinetInterior: matte('#bdbab1'),
-    cartonGreen: matte('#477354'),
     dark: matte('#1b1a19', 0.79),
     stand: matte('#212427', 0.56, 0.12),
+    chairGold: matte('#d5a51e', .85),
+    storedPanel: matte('#a5aab5', .75),
     steel: matte('#a19e97', 0.43, 0.42),
     silver: matte('#77756f', 0.47, 0.6),
     screen: matte('#202328', 0.41, 0.2),
@@ -488,14 +604,17 @@ export function buildFurniture() {
     fabric: fabricMaterial(),
     partitionEdge: matte('#77716b'),
     bedFrame: matte('#d0d0c5', 0.46),
-    bedPad: matte('#8eadc2', 0.72),
-    blanket: matte('#6893af', 0.93),
-    bedInset: matte('#ad8a5f', 0.67),
+    bedPad: matte('#9eb9c8', 0.81),
+    pillow: matte('#a5c1d6', 0.94),
+    blanket: matte('#b3c3e0', 0.93),
+    bedInset: matte('#d69b5c', 0.67),
+    oakFrame: matte('#b89977', .71),
+    deepWood: matte('#94714e', .7),
     cabinetWood: cabinetWoodMaterial(),
     cabinetToeKick: matte('#6d6253'),
     track: matte('#c6c5be', 0.62, 0.16),
     privacyCurtain: new THREE.MeshStandardMaterial({
-      color: '#b5c1b1', roughness: 0.95, side: THREE.DoubleSide,
+      color: '#90b775', roughness: 0.95, side: THREE.DoubleSide,
     }),
     ceramic: matte('#efeee7', 0.32),
     chrome: matte('#d1d0ca', 0.31, 0.65),
@@ -504,6 +623,8 @@ export function buildFurniture() {
 
   makeCounter(furniture, colors);
   makeTelevision(furniture, colors);
+  makeEntranceWorkbench(furniture, colors);
+  makeCounterSeating(furniture, colors);
   makeBed(furniture, colors, 4.239, 'farBed', '靠內側病床');
   makeBed(furniture, colors, 1.892, 'nearBed', '靠入口病床');
   makeWoodCabinet(furniture, colors);

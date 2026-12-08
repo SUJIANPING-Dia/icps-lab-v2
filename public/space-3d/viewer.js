@@ -17,6 +17,9 @@ const copy = english ? {
     '隱私簾': 'Privacy curtain',
     '洗手盆': 'Washbasin',
     '馬桶': 'Toilet',
+    '入口工作臺': 'Entrance workbench',
+    '櫃檯座椅': 'Counter chair',
+    '展示板': 'Display board',
   },
   outside: ': outside the room boundary',
   overlaps: (label) => ': overlaps ' + label,
@@ -116,6 +119,7 @@ const topButton = document.getElementById('top-mode');
 const indoorButton = document.getElementById('indoor-mode');
 const entranceButton = document.getElementById('entrance-station');
 const counterButton = document.getElementById('counter-station');
+const bedsideButton = document.getElementById('bedside-station');
 const pointerHint = document.getElementById('pointer-hint');
 const touchHint = document.getElementById('touch-hint');
 const layoutUI = {
@@ -176,8 +180,9 @@ function sightline(position, aim) {
 }
 
 const stations = {
-  entrance: sightline([-2.08, 1.55, -3.86], [0.24, 1.02, 1.48]),
+  entrance: sightline([-.16, 1.55, -4.22], [0, 1.12, 2.12]),
   counter: sightline([1.76, 1.57, -3.05], [1.82, 0.84, 0.89]),
+  bedside: sightline([-.56, 1.57, 2.85], [.03, 1.05, -3.25]),
 };
 
 const state = {
@@ -185,7 +190,7 @@ const state = {
   station: 'entrance',
   orbit: { ...overview },
   layout: { ...layoutOverview },
-  view: { entrance: { ...stations.entrance }, counter: { ...stations.counter } },
+  view: Object.fromEntries(Object.entries(stations).map(([name, pose]) => [name, { ...pose }])),
 };
 
 function showStatus(message) {
@@ -267,7 +272,19 @@ function startViewer() {
   const placement = createPlacement(furniture, room, copy);
   const originalLayout = placement.serialize();
   const layoutItems = new Map(placement.items.map((item) => [item.id, item]));
-  const displays = createExhibitDisplays(scene, stage, layoutItems, scheduleDraw);
+  const displays = createExhibitDisplays(scene, stage, layoutItems);
+  const inspectionScene = new THREE.Scene();
+  inspectionScene.add(new THREE.HemisphereLight(0xf4f9ff, 0xc0b9ac, 1.95));
+  const softbox = new THREE.DirectionalLight(0xfff5df, 2.2);
+  softbox.position.set(-2, 6, -3);
+  const rim = new THREE.DirectionalLight(0xd5e6ff, 1.15);
+  rim.position.set(4, 3, 5);
+  inspectionScene.add(softbox, rim);
+  const inspectionBar = document.getElementById('equipment-toolbar');
+  const inspectionName = document.getElementById('equipment-name');
+  const inspectionExit = document.getElementById('equipment-exit');
+  let inspected = null, returnMode = 'orbit';
+  const inspectOrbit = { azimuth: 0, polar: 1.21, zoom: 1 };
   const counter = layoutItems.get('counter').object;
   const counterStart = { position: counter.position.clone(), yaw: counter.rotation.y };
   const overlayContext = layoutUI.overlay.getContext('2d');
@@ -457,6 +474,21 @@ function startViewer() {
       layoutUI.overlay.height = canvas.height;
       camera.aspect = width / height;
       orbitRadius = frameRoom(camera.aspect, orbitNormal(overview.azimuth, overview.polar));
+    }
+    if (state.mode === 'inspect' && inspected) {
+      const normal = orbitNormal(inspectOrbit.azimuth, inspectOrbit.polar);
+      const halfFov = THREE.MathUtils.degToRad(37) / 2;
+      const limitingFov = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
+      const distance = (inspected.radius / Math.sin(limitingFov)) * inspectOrbit.zoom;
+      camera.position.copy(inspected.target).addScaledVector(normal, distance);
+      camera.lookAt(inspected.target);
+      camera.fov = 37;
+      camera.updateProjectionMatrix();
+      renderer.render(inspectionScene, camera);
+      status.hidden = true;
+      zoomControls.hidden = false;
+      exhibitTour?.hide();
+      return;
     }
     const activeCamera = placeCamera();
     displays.setVisible(state.mode !== 'layout');
@@ -808,13 +840,15 @@ function startViewer() {
     indoorButton.setAttribute('aria-pressed', String(indoors));
     layoutUI.button.setAttribute('aria-pressed', String(editing));
     stationControls.hidden = !indoors;
+    inspectionBar.hidden = state.mode !== 'inspect';
     layoutUI.editor.hidden = !shared.inEditor;
     layoutUI.tools.hidden = !editing;
     layoutUI.overlay.hidden = !editing;
     layoutUI.preview.textContent = editing ? copy.preview : copy.returnToEditor;
     entranceButton.setAttribute('aria-pressed', String(state.station === 'entrance'));
     counterButton.setAttribute('aria-pressed', String(state.station === 'counter'));
-    canvas.setAttribute('aria-label', editing ? copy.placementLabel : fromAbove ? copy.topLabel : copy.modelLabel);
+    bedsideButton.setAttribute('aria-pressed', String(state.station === 'bedside'));
+    canvas.setAttribute('aria-label', state.mode === 'inspect' ? inspectionName.textContent : editing ? copy.placementLabel : fromAbove ? copy.topLabel : copy.modelLabel);
     if (editing) {
       pointerHint.textContent = copy.editPointer;
       touchHint.textContent = copy.editTouch;
@@ -834,6 +868,10 @@ function startViewer() {
   }
 
   function changeView(mode, station = state.station) {
+    if (mode !== 'inspect' && inspected) {
+      inspected.group.removeFromParent();
+      inspected = null;
+    }
     if (shared.inEditor && mode !== 'layout' && mode !== state.mode && !shared.conflicted && !shared.saving) {
       showLayoutNotice('');
     }
@@ -847,7 +885,8 @@ function startViewer() {
   }
 
   function resetView() {
-    if (state.mode === 'orbit') state.orbit = { ...overview };
+    if (state.mode === 'inspect') Object.assign(inspectOrbit, { azimuth: inspected.azimuth, polar: 1.21, zoom: 1 });
+    else if (state.mode === 'orbit') state.orbit = { ...overview };
     else if (state.mode === 'indoor') state.view[state.station] = { ...stations[state.station] };
     else state.layout = { ...layoutOverview };
     scheduleDraw();
@@ -855,8 +894,8 @@ function startViewer() {
 
   function rotate(dx, dy) {
     const speed = 3.5 / Math.min(width || 640, height || 480);
-    if (state.mode === 'orbit') {
-      const orbit = state.orbit;
+    if (state.mode === 'orbit' || state.mode === 'inspect') {
+      const orbit = state.mode === 'inspect' ? inspectOrbit : state.orbit;
       orbit.azimuth = THREE.MathUtils.euclideanModulo(orbit.azimuth - dx * speed, Math.PI * 2);
       orbit.polar = THREE.MathUtils.clamp(orbit.polar - dy * speed, 0.13, 1.42);
     } else {
@@ -874,7 +913,9 @@ function startViewer() {
 
   function zoom(logFactor, anchor) {
     const factor = Math.exp(THREE.MathUtils.clamp(logFactor, -0.6, 0.6));
-    if (state.mode === 'orbit') {
+    if (state.mode === 'inspect') {
+      inspectOrbit.zoom = THREE.MathUtils.clamp(inspectOrbit.zoom * factor, .28, 2.25);
+    } else if (state.mode === 'orbit') {
       state.orbit.zoom = THREE.MathUtils.clamp(state.orbit.zoom * factor, 0.48, 2.15);
     } else if (state.mode === 'indoor') {
       const view = state.view[state.station];
@@ -937,7 +978,7 @@ function startViewer() {
     if (event.button !== 0 || pointers.size >= 2) return;
     canvas.focus({ preventScroll: true });
     const pointer = { x: event.clientX, y: event.clientY };
-    posterTap = pointers.size === 0 && state.mode !== 'layout' ? { ...pointer, id: event.pointerId } : null;
+    posterTap = pointers.size === 0 && state.mode !== 'layout' && state.mode !== 'inspect' ? { ...pointer, id: event.pointerId } : null;
     pointers.set(event.pointerId, pointer);
     canvas.setPointerCapture(event.pointerId);
     canvas.classList.add('is-dragging');
@@ -1007,6 +1048,7 @@ function startViewer() {
         moveFurniture(selection, x + Math.sign(dx) * distance, z + Math.sign(dy) * distance);
       }
     }
+    else if (state.mode === 'inspect' && event.key === 'Escape') changeView(returnMode);
     else if (state.mode === 'layout' && event.key === 'Escape') selectFurniture(null);
     else if (event.key === '+' || event.key === '=') zoom(-0.15);
     else if (event.key === '-' || event.key === '_') zoom(0.15);
@@ -1016,11 +1058,30 @@ function startViewer() {
   });
 
   orbitButton.addEventListener('click', () => changeView('orbit'));
+  function inspectExhibit(id) {
+    const view = displays.inspection(id);
+    if (!view) return;
+    if (state.mode !== 'inspect') returnMode = state.mode;
+    inspected?.group.removeFromParent();
+    inspected = view;
+    const sphere = view.bounds.getBoundingSphere(new THREE.Sphere());
+    inspected.target = sphere.center;
+    inspected.radius = Math.max(sphere.radius * .99, .28);
+    inspectionScene.add(view.group);
+    Object.assign(inspectOrbit, { azimuth: view.azimuth, polar: 1.21, zoom: 1 });
+    inspectionName.textContent = id.padStart(2, '0') + ' · ' + view.code;
+    changeView('inspect');
+    stage.scrollIntoView({ block: 'center', behavior: 'instant' });
+    canvas.focus({ preventScroll: true });
+  }
+  inspectionExit.addEventListener('click', () => { changeView(returnMode); canvas.focus({ preventScroll: true }); });
+  exhibitTour?.onInspect(inspectExhibit);
   topButton.addEventListener('click', () => changeView('top'));
   indoorButton.addEventListener('click', () => changeView('indoor'));
   layoutUI.button.addEventListener('click', enterPlacementMode);
   entranceButton.addEventListener('click', () => changeView('indoor', 'entrance'));
   counterButton.addEventListener('click', () => changeView('indoor', 'counter'));
+  bedsideButton.addEventListener('click', () => changeView('indoor', 'bedside'));
   layoutUI.item.addEventListener('change', () => selectFurniture(layoutUI.item.value));
   layoutUI.angle.addEventListener('change', () => setFurnitureAngle(layoutUI.angle.valueAsNumber));
   layoutUI.angle.addEventListener('keydown', (event) => {
@@ -1058,9 +1119,11 @@ function startViewer() {
   document.getElementById('zoom-out').addEventListener('click', () => zoom(0.15));
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
+    exhibitTour?.onInspect(null);
     showStatus(copy.contextLost);
   });
   canvas.addEventListener('webglcontextrestored', () => {
+    exhibitTour?.onInspect(inspectExhibit);
     renderer.shadowMap.needsUpdate = true;
     scheduleDraw();
   });
@@ -1074,6 +1137,7 @@ try {
   startViewer();
 } catch (error) {
   console.error(error);
+  exhibitTour?.onInspect(null);
   showStatus(copy.noWebGL);
   for (const button of document.querySelectorAll('#space-viewer button')) button.disabled = true;
 }

@@ -22,7 +22,7 @@ const copy = isEnglish ? {
   description: "Explore the iCPS Lab exhibition space at Kaohsiung Municipal Kaohsiung Industrial High School in an interactive 3D tour.",
   introStart: "The iCPS Lab exhibition space is on the campus of ",
   school: "Kaohsiung Municipal Kaohsiung Industrial High School",
-  introEnd: ". Follow the numbered stops in the room to discover the lab’s projects.",
+  introEnd: ". Explore the equipment as it was arranged in the exhibition space. Select a numbered station for a closer look.",
   address: "No. 419, Jiangong Rd., Baozhu Vil., Sanmin Dist., Kaohsiung City, Taiwan",
   tour: "3D Exhibition Tour",
   catalogueLink: "Browse exhibits ↓",
@@ -31,6 +31,8 @@ const copy = isEnglish ? {
   totalExhibits: `${spaceExhibits.length} exhibits`,
   exhibitLabel: "Exhibit",
   poster: "Project poster in Chinese",
+  inspectEquipment: "Explore the 3D equipment",
+  returnRoom: "Back to the room",
   fullPoster: "Open full-size poster (Chinese)",
   newTab: "opens in a new tab",
   next: "Next exhibit",
@@ -47,6 +49,7 @@ const copy = isEnglish ? {
   stations: "Indoor viewpoints",
   entrance: "Entrance",
   counter: "By the counter",
+  bedside: "Bedside",
   changes: "Furniture layout changes",
   preview: "Preview draft",
   publish: "Publish layout",
@@ -79,7 +82,7 @@ const copy = isEnglish ? {
   description: "透過 3D 導覽探索位於高雄市立高雄高級工業職業學校校內的 iCPS Lab 展示空間。",
   introStart: "iCPS Lab 展示空間位於",
   school: "高雄市立高雄高級工業職業學校",
-  introEnd: "校內。沿著展間裡的編號，可以逐站認識實驗室的作品。",
+  introEnd: "校內。展間依現場實際擺設呈現，點選設備或編號，就能近看各站的器材。",
   address: "高雄市三民區寶珠里建工路419號",
   tour: "3D 展間導覽",
   catalogueLink: "瀏覽作品 ↓",
@@ -88,6 +91,8 @@ const copy = isEnglish ? {
   totalExhibits: `共 ${spaceExhibits.length} 件`,
   exhibitLabel: "作品",
   poster: "作品海報",
+  inspectEquipment: "近看 3D 設備",
+  returnRoom: "返回展間",
   fullPoster: "開啟完整海報",
   newTab: "另開分頁",
   next: "下一件作品",
@@ -104,6 +109,7 @@ const copy = isEnglish ? {
   stations: "室內觀看位置",
   entrance: "入口",
   counter: "櫃臺外側",
+  bedside: "床邊",
   changes: "家具配置調整",
   preview: "預覽草稿",
   publish: "發布配置",
@@ -194,10 +200,15 @@ const copy = isEnglish ? {
         </div>
 
         <div class="space-stage" id="room-stage">
+          <div id="equipment-toolbar" class="equipment-toolbar" hidden>
+            <strong id="equipment-name"></strong>
+            <button id="equipment-exit" type="button">{copy.returnRoom}</button>
+          </div>
           <div class="space-segments space-stations" id="stations" role="group" aria-labelledby="station-label" hidden>
             <span class="sr-only" id="station-label">{copy.stations}</span>
             <button id="entrance-station" type="button" aria-pressed="true" aria-controls="room-stage">{copy.entrance}</button>
             <button id="counter-station" type="button" aria-pressed="false" aria-controls="room-stage">{copy.counter}</button>
+            <button id="bedside-station" type="button" aria-pressed="false" aria-controls="room-stage">{copy.bedside}</button>
           </div>
           <canvas id="room-canvas" tabindex="0" aria-label={copy.room} aria-describedby="view-hint">{copy.room}</canvas>
           <canvas id="layout-overlay" aria-hidden="true" hidden></canvas>
@@ -211,6 +222,9 @@ const copy = isEnglish ? {
                 data-exhibit-x={exhibit.position[0]}
                 data-exhibit-y={exhibit.position[1]}
                 data-exhibit-z={exhibit.position[2]}
+                data-plan-x={exhibit.planXZ?.[0] ?? exhibit.position[0]}
+                data-plan-z={exhibit.planXZ?.[1] ?? exhibit.position[2]}
+                data-plan-anchor={exhibit.planAnchor}
                 data-exhibit-facing={exhibit.facing}
                 data-exhibit-thumbnail={exhibit.thumbnail}
                 data-exhibit-figure={exhibit.figure}
@@ -323,6 +337,7 @@ const copy = isEnglish ? {
         <p class="exhibit-detail-code" id="exhibit-dialog-code"></p>
         <h2 id="exhibit-dialog-title"></h2>
         <p class="exhibit-dialog-description" id="exhibit-dialog-description"></p>
+        <button class="primary-button inspect-equipment" id="inspect-equipment" type="button" hidden>{copy.inspectEquipment}</button>
         <figure class="exhibit-project-figure" id="exhibit-project-figure" hidden>
           <img id="exhibit-figure-image" alt="" decoding="async" />
           <figcaption id="exhibit-figure-caption"></figcaption>
@@ -406,7 +421,7 @@ const copy = isEnglish ? {
     top: .75rem;
     right: .75rem;
     z-index: 3;
-    grid-template-columns: repeat(2, auto);
+    grid-template-columns: repeat(3, auto);
     max-width: calc(100% - 1.5rem);
     border: 1px solid var(--space-border);
     background: #fff;
@@ -477,6 +492,8 @@ const copy = isEnglish ? {
   }
   .space-stage canvas:focus-visible { outline-offset: -.25rem; }
   .space-stage canvas.is-dragging { cursor: grabbing; }
+  .equipment-toolbar { position: absolute; top: .65rem; left: .65rem; z-index: 3; display: flex; align-items: center; gap: .6rem; max-width: calc(100% - 1.3rem); padding: .22rem .25rem .22rem .7rem; border: 1px solid var(--space-border); border-radius: .65rem; background: #fff; font-size: .875rem; color: #183c55; }
+  .space-dialog .inspect-equipment { margin-top: .75rem; }
   #layout-overlay { z-index: 1; pointer-events: none; }
   .exhibit-markers { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
   .space-viewer button.exhibit-marker {
