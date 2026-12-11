@@ -16,6 +16,7 @@ export type NewsItem = {
 };
 
 export const englishNewsTitles: Record<string, string> = {
+  "2026-kaohsiung-smart-healthcare-showcase": "Our Lab Hosts Its First Smart Healthcare Showcase at Kaohsiung Industrial High School",
   "2026-vtca-best-presentation-awards": "Our Lab Presents 12 Papers and Wins Four Best Presentation Awards at VTCA 2026",
   "2026-nkust-flexible-salary-awards-wan-jung-chang": "Prof. Wan-Jung Chang Wins NKUST Flexible Salary Awards in All Four Categories",
   "2026-nkust-electronics-senior-project-awards": "Six Lab Projects Win Awards, Including Two First Places, at NKUST Electronics Senior Project Competition",
@@ -51,6 +52,7 @@ export const englishNewsTitles: Record<string, string> = {
   "2026-master-student-recruitment": "Master's Student Recruitment Announcement",
 };
 export const getEnglishNewsTag = (slug: string) => {
+  if (slug === "2026-kaohsiung-smart-healthcare-showcase") return "Visit";
   if (slug === "2026-vtca-best-presentation-awards") return "Award";
   if (slug === "2026-nkust-flexible-salary-awards-wan-jung-chang") return "Award";
   if (slug === "2026-nkust-electronics-senior-project-awards") return "Competition";
@@ -129,6 +131,51 @@ export const prepareNewsContent = (content: string, lang: "zh" | "en", fallbackT
 };
 
 export const newsData: NewsItem[] = [
+  {
+    slug: "2026-kaohsiung-smart-healthcare-showcase",
+    date: "2026.12.11",
+    tag: "交流參訪",
+    tagTheme: "text-purple-800 bg-purple-50 border-purple-200",
+    title: "本實驗室於高雄高工舉辦首場智慧醫療照護展示，接待印尼護理學者與國軍高雄總醫院來訪",
+    img: "/images/2026-kihs-healthcare-visit-group.jpg",
+    imgAlt: "印尼護理學者、國軍高雄總醫院醫護人員與本實驗室團隊合影",
+    imgAltEn: "Indonesian nursing scholars, Kaohsiung Armed Forces General Hospital staff, and our lab team in a group photo",
+    hideCoverCaption: true,
+    content: `
+      <p class="text-base font-semibold text-slate-900 mb-4 text-justify">本實驗室在高雄市立高雄高級工業職業學校（高雄高工）建置的智慧醫療照護展示場域，迎來首場展示與交流。印尼 STIKep PPNI Jawa Barat 護理學院教授一行與國軍高雄總醫院（國軍 802 醫院）的醫護人員共同來訪，透過現場示範與操作體驗，與本實驗室團隊討論智慧科技在護理教學及臨床照護上的應用。</p>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/2026-kihs-healthcare-visit-welcome.jpg" alt="來賓在高雄高工的展示場域聆聽介紹" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">交流開場與場域介紹</figcaption>
+      </figure>
+      <p class="mb-6 text-slate-700 text-justify">活動中，同學們解說並示範智慧照護、體適能評估及擴增實境（AR）醫療應用，讓來賓親自操作設備，了解各項研究成果如何對應不同的照護情境。來賓也從護理教育與第一線照護的角度分享觀察，和團隊討論如何讓系統操作更貼近實際工作流程。這些交流可作為後續改進系統與規劃展示的參考。</p>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/2026-kihs-healthcare-bedside-demo.jpg" alt="來賓在病床旁觀看智慧照護設備示範" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">床邊智慧照護設備示範</figcaption>
+      </figure>
+      <p class="mb-6 text-slate-700 text-justify">從場域建置、設備整合與反覆測試，到當天的解說與示範，這次活動由參與籌備的夥伴和同學共同完成。本實驗室感謝所有投入準備的成員，也感謝來賓分享實務經驗。未來將以這處展示場域為交流據點，持續邀請護理教育與臨床照護人員參與，探索跨領域研究、教學應用及臺印尼合作的機會。</p>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/2026-kihs-healthcare-delegation-banners.jpg" alt="來賓與本實驗室團隊持布條合影" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">參訪團與本實驗室團隊持布條合影</figcaption>
+      </figure>
+    `,
+    contentEn: `
+      <p class="text-base font-semibold text-slate-900 mb-4 text-justify">Our lab held its first showcase and exchange at the smart healthcare demonstration site it established at Kaohsiung Industrial High School. Nursing faculty from Indonesia's STIKep PPNI Jawa Barat and healthcare staff from Kaohsiung Armed Forces General Hospital (802 Hospital) visited together. Through live demonstrations and hands-on use of the equipment, they discussed with our team how smart technologies could be used in nursing education and clinical care.</p>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/2026-kihs-healthcare-visit-welcome.jpg" alt="Visitors listening to an introduction at the demonstration site at Kaohsiung Industrial High School" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">Welcome and introduction to the demonstration site</figcaption>
+      </figure>
+      <p class="mb-6 text-slate-700 text-justify">Students explained and demonstrated smart care tools, fitness assessment, and medical uses of augmented reality (AR). Visitors tried the equipment themselves to see how the research could apply to different care settings. They shared observations from nursing education and frontline care, and discussed with the team how to make the systems fit everyday workflows more closely. These conversations can guide future system improvements and demonstrations.</p>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/2026-kihs-healthcare-bedside-demo.jpg" alt="Visitors watching a demonstration of smart care equipment beside a hospital bed" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">Bedside demonstration of smart care equipment</figcaption>
+      </figure>
+      <p class="mb-6 text-slate-700 text-justify">The partners and students who helped organize the event worked together to set up the site, integrate and repeatedly test the equipment, and lead the explanations and demonstrations. Our lab thanks everyone who helped prepare for the event and the visitors who shared their practical experience. We will continue to invite nursing educators and clinical care staff to the site to exchange ideas and explore opportunities for interdisciplinary research, teaching applications, and collaboration between Taiwan and Indonesia.</p>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/2026-kihs-healthcare-delegation-banners.jpg" alt="Visitors and our lab team posing with banners" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">Visiting delegation and lab team with banners</figcaption>
+      </figure>
+    `,
+  },
   {
     slug: "2026-vtca-best-presentation-awards",
     date: "2026.11.27",
