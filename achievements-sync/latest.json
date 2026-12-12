@@ -1,21 +1,66 @@
 {
-  "date": "2026-11-23",
+  "date": "2026-12-12",
   "status": "Success",
   "trigger": "workflow_dispatch",
-  "run_id": "45115748232",
+  "run_id": "48942598109",
   "run_attempt": "1",
-  "report_time_taipei": "2026-11-23 13:07:21 CST",
-  "workflow_run": "https://github.com/SUJIANPING-Dia/icps-lab-v2/actions/runs/45115748232",
-  "before_count": "643",
-  "after_count": "648",
+  "report_time_taipei": "2026-12-12 14:38:46 CST",
+  "workflow_run": "https://github.com/SUJIANPING-Dia/icps-lab-v2/actions/runs/48942598109",
+  "before_count": "647",
+  "after_count": "635",
   "achievements_changed": "true",
   "changed_files": [
     "src/data/achievements.json"
   ],
   "build_result": "success",
   "commit_created": true,
-  "commit_hash": "5617a28",
+  "commit_hash": "857c369",
   "pushed_to_main": true,
   "action_taken": "Achievements data changed, build passed, commit was pushed to main.",
-  "human_follow_up_needed": false
+  "human_follow_up_needed": false,
+  "quality": {
+    "unparsed": [],
+    "duplicateProjects": [
+      {
+        "category": "研究計畫 (Projects)",
+        "year": "2021",
+        "raw": "『運用人工智慧技術之心肺功能促進成效輔助評估系統』－計畫主持人，台灣流行病學學會，合約編號：120011000216，2021.01.01~2021.12.31 (752,000元)",
+        "reason": "同年度、同合約、期間與原文完全相同。"
+      }
+    ],
+    "missingAmounts": [
+      {
+        "category": "研究計畫 (Projects)",
+        "year": "2023",
+        "raw": "專題研究計畫(個別型)，『透過穿戴式增強實境模擬眼振訊號的檢查，用於急性眩暈病患的檢測』(2023)(1/3)－共同主持人 ，計畫編號：MOST 112-2314-B-182A-094-MY3 國科會，2023.08.01~2024.07.31",
+        "reason": "原始列未提供可識別的金額。"
+      },
+      {
+        "category": "研究計畫 (Projects)",
+        "year": "2026",
+        "raw": "115智慧雨林產業創生人才育成計畫-『高齡長照智慧照顧職能定錨人才育成計畫』－共同主持人， 教育部， 115年自核定日起至116年1月",
+        "reason": "原始列未提供可識別的金額。"
+      },
+      {
+        "category": "研究計畫 (Projects)",
+        "year": "2025",
+        "raw": "114智慧雨林產業創生人才育成構想計畫-『以智慧高齡照護為導向之主題式課群建構計畫』－共同主持人， 教育部， 114年自核定日起至115年1月",
+        "reason": "原始列未提供可識別的金額。"
+      },
+      {
+        "category": "研究計畫 (Projects)",
+        "year": "2025",
+        "raw": "114智慧雨林產業創生人才育成構想計畫-『高齡長照人才智慧照顧共育課程建構計畫：智慧照顧職能定錨，鏈結數位人才生態系』－共同主持人， 教育部， 114年自核定日起至115年1月",
+        "reason": "原始列未提供可識別的金額。"
+      }
+    ],
+    "changes": [
+      {
+        "category": "國際研討會論文",
+        "year": "2026",
+        "before": 22,
+        "after": 10
+      }
+    ]
+  }
 }
