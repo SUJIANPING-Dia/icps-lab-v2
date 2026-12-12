@@ -1,167 +1,15 @@
 import * as THREE from './vendor/three.module.min.js';
+import { batchEquipment } from './equipment-kit.js';
+import { makeBed, privacyCurtain } from './furniture-beds.js';
+import {
+  finishes, group, footprint, box, roundedRect, profile, panel, disc, rod, tube,
+  surface, caster, quarterTurn, halfTurn, tau,
+} from './furniture-surfaces.js';
 
-function matte(color, roughness = 0.78, metalness = 0) {
-  return new THREE.MeshStandardMaterial({ color, roughness, metalness });
-}
+const sides = [-1, 1];
 
-function mesh(parent, geometry, material, x, y, z, shadow = true) {
-  const item = new THREE.Mesh(geometry, material);
-  item.position.set(x, y, z);
-  item.castShadow = shadow;
-  item.receiveShadow = true;
-  parent.add(item);
-  return item;
-}
-
-function box(parent, material, x, y, z, width, height, depth, shadow = true) {
-  return mesh(parent, new THREE.BoxGeometry(width, height, depth), material, x, y, z, shadow);
-}
-
-function shapeExtrusion(shape, depth, bevel = 0) {
-  return new THREE.ExtrudeGeometry(shape, {
-    depth,
-    curveSegments: 12,
-    bevelEnabled: bevel > 0,
-    bevelSegments: 2,
-    bevelSize: bevel,
-    bevelThickness: bevel,
-  });
-}
-
-function roundedOutline(width, height, radius) {
-  const left = -width / 2;
-  const right = width / 2;
-  const bottom = -height / 2;
-  const top = height / 2;
-  const r = Math.min(radius, width / 2, height / 2);
-  const outline = new THREE.Shape();
-  outline.moveTo(left + r, bottom);
-  outline.lineTo(right - r, bottom);
-  outline.quadraticCurveTo(right, bottom, right, bottom + r);
-  outline.lineTo(right, top - r);
-  outline.quadraticCurveTo(right, top, right - r, top);
-  outline.lineTo(left + r, top);
-  outline.quadraticCurveTo(left, top, left, top - r);
-  outline.lineTo(left, bottom + r);
-  outline.quadraticCurveTo(left, bottom, left + r, bottom);
-  return outline;
-}
-
-function roundedPanel(parent, material, x, y, z, width, height, depth, radius) {
-  const geometry = shapeExtrusion(roundedOutline(width, height, radius), depth);
-  geometry.translate(0, 0, -depth / 2);
-  return mesh(parent, geometry, material, x, y, z);
-}
-
-function planSlab(parent, material, outline, y, thickness, bevel = 0) {
-  const item = mesh(parent, shapeExtrusion(outline, thickness, bevel), material, 0, y, 0);
-  item.rotation.x = -Math.PI / 2;
-  return item;
-}
-
-function cylinder(parent, material, x, y, z, bottom, top, height, shadow = true) {
-  return mesh(parent, new THREE.CylinderGeometry(top, bottom, height, 24), material, x, y, z, shadow);
-}
-
-const Y_AXIS = new THREE.Vector3(0, 1, 0);
-
-function rod(parent, material, start, end, radius) {
-  const center = new THREE.Vector3(...start);
-  const direction = new THREE.Vector3(...end).sub(center);
-  center.addScaledVector(direction, 0.5);
-  const item = mesh(
-    parent, new THREE.CylinderGeometry(radius, radius, direction.length(), 8),
-    material, center.x, center.y, center.z,
-  );
-  item.quaternion.setFromUnitVectors(Y_AXIS, direction.normalize());
-  return item;
-}
-
-function bentTube(parent, material, coordinates, radius, segments = 18) {
-  const path = new THREE.CatmullRomCurve3(coordinates.map((point) => new THREE.Vector3(...point)));
-  return mesh(parent, new THREE.TubeGeometry(path, segments, radius, 7), material, 0, 0, 0);
-}
-
-function torus(parent, material, x, y, z, radius, tube) {
-  return mesh(parent, new THREE.TorusGeometry(radius, tube, 7, 24), material, x, y, z);
-}
-
-function assembly(parent, name, x = 0, z = 0, angle = 0) {
-  const item = new THREE.Group();
-  item.name = name;
-  item.position.set(x, 0, z);
-  item.rotation.y = angle;
-  parent.add(item);
-  return item;
-}
-
-function rectangleOutline(minX, minZ, maxX, maxZ) {
-  return [
-    { x: minX, z: minZ }, { x: maxX, z: minZ },
-    { x: maxX, z: maxZ }, { x: minX, z: maxZ },
-  ];
-}
-
-function markPlacement(object, label, outline, options = {}) {
-  object.userData.placement = { label, outline, ...options };
-}
-
-function texturedCanvas(w, h, draw) {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  draw(canvas.getContext('2d'));
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
-
-function seededNoise(state) {
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-
-function cabinetWoodMaterial() {
-  const random = seededNoise(118);
-  const map = texturedCanvas(256, 256, (context) => {
-    context.fillStyle = '#a39786';
-    context.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 285; i++) {
-      const x = random() * 256;
-      const drift = (random() - 0.5) * 11;
-      const start = random() * 300 - 192;
-      const end = start + 80 + random() * 280;
-      const opacity = (0.03 + random() * 0.21).toFixed(3);
-      const tone = random() > 0.5 ? '58,45,35,' : '229,217,194,';
-      context.strokeStyle = 'rgba(' + tone + opacity + ')';
-      context.lineWidth = 0.35 + random() * 1.24;
-      context.beginPath();
-      context.moveTo(x, start);
-      context.bezierCurveTo(x + drift, start + 47, x - drift, end - 70, x + drift / 2, end);
-      context.stroke();
-    }
-  });
-  return new THREE.MeshStandardMaterial({ map, roughness: 0.87 });
-}
-
-function fabricMaterial() {
-  const random = seededNoise(259);
-  const map = texturedCanvas(128, 128, (context) => {
-    context.fillStyle = '#89817a';
-    context.fillRect(0, 0, 128, 128);
-    for (let y = 0; y < 128; y += 2) {
-      for (let x = 0; x < 128; x += 2) {
-        context.fillStyle = random() < 0.5 ? 'rgba(238,228,211,.065)' : 'rgba(40,35,30,.065)';
-        context.fillRect(x, y, 1 + random(), 1);
-      }
-    }
-  });
-  return new THREE.MeshStandardMaterial({ map, roughness: 0.96 });
-}
-
+// The editor and published layouts use these original plan coordinates in metres.
+// The two convex parts leave the chair side of the L open to visitors.
 const counterPlan = {
   edge: 2.522,
   depth: 0.421,
@@ -191,447 +39,308 @@ function counterFootprint(inset = 0) {
   return footprint;
 }
 
-function drawerRow(parent, colors, centerX, width, z, keyboardTray) {
-  const { white, cabinetInterior, dark, silver } = colors;
-  if (keyboardTray) {
-    box(parent, cabinetInterior, centerX, 0.741, z + 0.177, width - 0.025, 0.131, 0.018);
-    box(parent, white, centerX, 0.686, z + 0.08, width - 0.014, 0.038, 0.202);
-    return;
-  }
-  roundedPanel(parent, white, centerX, 0.74, z, width - 0.014, 0.146, 0.025, 0.004);
-  roundedPanel(parent, dark, centerX, 0.723, z - 0.016, 0.068, 0.029, 0.014, 0.004);
-  const lock = cylinder(parent, silver, centerX, 0.777, z - 0.017, 0.009, 0.009, 0.007, false);
-  lock.rotation.x = Math.PI / 2;
-}
-
-function cabinetDoor(parent, colors, centerX, width, handleSide, z) {
-  const { white, dark } = colors;
-  roundedPanel(parent, white, centerX, 0.405, z, width - 0.012, 0.492, 0.025, 0.004);
-  torus(parent, dark, centerX + handleSide * (width / 2 - 0.064), 0.528, z - 0.019, 0.015, 0.004);
-}
-
-function makeCounter(parent, colors) {
-  const counter = assembly(parent, 'Blue and white reception counter', 3.493, -1.291, Math.PI);
-  const { white, laminate, blue, plinth, cabinetInterior, dark } = colors;
-
+function counter(parent, m) {
+  const desk = group(parent,'Blue and white reception counter',3.493,-1.291,halfTurn);
   const points = counterFootprint().getPoints(12);
   if (points.at(-1).equals(points[0])) points.pop();
   const outline = points.map(({ x, y }) => ({ x, z: -y }));
   const corner = outline.findIndex(({ x, z }) => x === counterPlan.returnInside && z === 0);
   const front = outline.findIndex(({ z }) => z > 0);
   const divider = { x: counterPlan.edge, z: 0 };
-  // The joined convex sections follow the countertop and leave the working side open.
-  markPlacement(counter, '接待櫃臺', outline, {
+  desk.userData.placement = {
+    label:'接待櫃臺', outline,
     id: 'counter',
     parts: [
       [...outline.slice(0, corner + 1), divider, ...outline.slice(front)],
       [...outline.slice(corner, front), divider],
     ],
-  });
+  };
 
-  planSlab(counter, plinth, counterFootprint(0.009), 0.005, 0.062);
-  planSlab(counter, white, counterFootprint(), 0.067, 0.101);
-
-  const blueFace = new THREE.Shape();
-  blueFace.moveTo(1.122, -0.374);
-  blueFace.lineTo(2.29, -0.374);
-  blueFace.quadraticCurveTo(2.475, -0.374, 2.475, -0.198);
-  blueFace.lineTo(2.475, 0.035);
-  blueFace.lineTo(2.517, 0.035);
-  blueFace.lineTo(2.517, -0.192);
-  blueFace.quadraticCurveTo(2.517, -0.419, 2.293, -0.419);
-  blueFace.lineTo(1.122, -0.419);
-  blueFace.closePath();
-  planSlab(counter, blue, blueFace, 0.168, 0.664);
-
-  box(counter, white, 0.579, 0.50, 0.381, 1.139, 0.665, 0.066);
-  box(counter, cabinetInterior, 0.967, 0.477, 0.345, 1.892, 0.642, 0.024);
-  box(counter, white, 2.227, 0.50, -0.792, 0.56, 0.66, 1.55);
-  box(counter, white, 2.237, 0.50, 0.018, 0.566, 0.66, 0.032);
-
-  const edges = [0.024, 0.396, 0.882, 1.427, 1.921];
-  for (const edge of edges) {
-    box(counter, white, edge, 0.481, 0.175, 0.024, 0.666, 0.351);
+  function slab(material, shape, base, thickness, bevel) {
+    profile(desk,material,shape,0,base+thickness/2,0,thickness,bevel,24).rotation.x=-quarterTurn;
   }
-  for (let i = 0; i < edges.length - 1; i++) {
-    const width = edges[i + 1] - edges[i];
-    const center = edges[i] + width / 2;
-    drawerRow(counter, colors, center, width, 0.002, i === 1 || i === 2);
-    if (i === 0) cabinetDoor(counter, colors, center, width, 1, 0.002);
+  slab(m.shadow,counterFootprint(.018),0,.058,.002);
+  slab(m.steel,counterFootprint(.016),.011,.042,.001);
+  slab(m.white,counterFootprint(.004),.058,.109,.003);
+  slab(m.edge,counterFootprint(.008),.167,.006,.001);
+  // Continuous blue laminate wraps the outside corner all the way down the return.
+  const skin = new THREE.Shape();
+  skin.moveTo(1.13,-.411);
+  skin.lineTo(2.287,-.411);
+  skin.quadraticCurveTo(2.509,-.411,2.509,-.191);
+  skin.lineTo(2.509,1.558);
+  skin.lineTo(2.467,1.558);
+  skin.lineTo(2.467,-.189);
+  skin.quadraticCurveTo(2.467,-.368,2.283,-.368);
+  skin.lineTo(1.13,-.368);
+  skin.closePath();
+  slab(m.teal,skin,.173,.658,.002);
+  slab(m.edge,counterFootprint(.015),.828,.009,.002);
+  slab(m.white,counterFootprint(.004),.837,.038,.003);
+  // Raised privacy shroud with a continuous rolled transition into the low worktop.
+  const wing = new THREE.Shape();
+  wing.moveTo(.014,.117);
+  wing.lineTo(1.674,.117);
+  wing.lineTo(1.464,.849);
+  wing.bezierCurveTo(1.419,1.005,1.367,1.115,1.177,1.115);
+  wing.lineTo(.014,1.115);
+  wing.closePath();
+  profile(desk,m.white,wing,0,0,.36,.13,.005,18);
+  box(desk,m.white,.055,.629,.151,.083,.966,.291);
+  panel(desk,m.white,2.22,.499,-1.571,.59,.663,.048,.014,.004);
+  box(desk,m.interior,1.202,.495,.284,2.324,.654,.024);
+  box(desk,m.interior,2.456,.495,-.666,.026,.654,1.736);
+
+  function cabinetRun(run, edges, kneeSpaces) {
+    for (const x of edges) box(run,m.white,x,.496,.134,.019,.655,.267);
+    for (let i=1; i<edges.length; i++) {
+      const x = (edges[i]+edges[i-1])/2;
+      const w = edges[i]-edges[i-1]-.008;
+      if (kneeSpaces.includes(i)) {
+        box(run,m.interior,x,.749,.268,w-.021,.122,.022);
+        box(run,m.white,x,.689,.118,w-.014,.023,.231);
+        continue;
+      }
+      for (const [y,h] of [[.423,.49],[.746,.143]]) {
+        panel(run,m.white,x,y,.016,w,h,.024,.008);
+      }
+      panel(run,m.shadow,x,.731,.004,.105,.033,.009,.009);
+      box(run,m.edge,x,.738,-.002,.09,.012,.011);
+      disc(run,m.chrome,x,.786,.003,.01,.006).rotation.x=quarterTurn;
+      const hx=x+(i%2 ? 1 : -1)*(w/2-.054);
+      tube(run,m.steel,[[hx,.58,.004],[hx,.568,-.018],[hx,.49,-.018],[hx,.478,.004]],.006,10);
+    }
   }
-
-  const returnFace = assembly(counter, 'Return cabinet doors', counterPlan.returnInside, -0.018, Math.PI / 2);
-  const returnWidths = [0.508, 0.508, 0.549];
-  let edge = 0;
-  for (let i = 0; i < returnWidths.length; i++) {
-    const width = returnWidths[i];
-    const center = edge + width / 2;
-    drawerRow(returnFace, colors, center, width, 0.002, false);
-    cabinetDoor(returnFace, colors, center, width, i === 1 ? 1 : -1, 0.002);
-    edge += width;
+  cabinetRun(desk,[.09,.47,.95,1.423,1.918],[2,3]);
+  cabinetRun(group(desk,'Return cabinetry',1.918,-.014,quarterTurn),[0,.501,1.009,1.533],[]);
+  // The side of the corner cupboard is visible through the knee space.
+  box(desk,m.white,1.957,.492,.14,.049,.666,.302);
+  for (const x of [.53,1.23]) {
+    disc(desk,m.steel,x,.876,.202,.024,.003);
+    disc(desk,m.rubber,x,.878,.202,.017,.003);
   }
-
-  planSlab(counter, laminate, counterFootprint(), 0.827, 0.047, 0.003);
-
-  const highFace = new THREE.Shape();
-  highFace.moveTo(0.010, 0.145);
-  highFace.lineTo(1.675, 0.145);
-  highFace.lineTo(1.479, 0.834);
-  highFace.bezierCurveTo(1.429, 1.005, 1.395, 1.121, 1.196, 1.121);
-  highFace.lineTo(0.010, 1.121);
-  highFace.closePath();
-  mesh(counter, shapeExtrusion(highFace, 0.054, 0.0035), laminate, 0, 0, 0.367);
-  box(counter, laminate, 0.064, 0.642, 0.198, 0.106, 0.958, 0.378);
-
-  for (const x of [0.53, 1.23]) {
-    cylinder(counter, dark, x, 0.876, 0.241, 0.022, 0.022, 0.003, false);
-    cylinder(counter, plinth, x, 0.878, 0.241, 0.016, 0.016, 0.003, false);
-  }
-
 }
 
-function caster(parent, colors, x, z, radius = 0.035) {
-  const wheel = cylinder(parent, colors.dark, x, radius, z, radius, radius, radius * 0.58);
-  wheel.rotation.z = Math.PI / 2;
-  box(parent, colors.steel, x + 0.018, radius * 1.49, z, 0.016, radius * 1.12, radius * 1.05);
+function storage(parent, m) {
+  const station = group(parent,'Woodgrain storage cabinet',-2.37,.33);
+  footprint(station,'木紋矮櫃',-1.092,-.275,.975,.225,'woodCabinet');
+  // The blue head-display cart uses the remaining width at the same anchor.
+  const unit = group(station,'Double-sided oak cabinet',.20);
+  box(unit,m.toe,0,.033,-.005,1.47,.066,.399);
+  box(unit,m.oak,0,.085,-.005,1.514,.038,.42);
+  box(unit,m.oak,0,.474,-.194,1.494,.747,.031);
+  for (const x of [-.741,-.208,.208,.741]) {
+    box(unit,m.oak,x,.476,-.002,.024,.744,.411);
+  }
+  for (const y of [.33,.585]) {
+    box(unit,m.crosscut,0,y,.01,.393,.021,.38);
+    box(unit,m.oak,0,y,.202,.393,.021,.008);
+  }
+  for (const side of sides) {
+    const x = side*.475;
+    box(unit,m.toe,x,.476,.174,.51,.748,.036);
+    panel(unit,m.oak,x,.476,.208,.513,.735,.024,.004,.0015);
+    const hx = side*.27;
+    tube(unit,m.steel,[[hx,.65,.219],[hx,.639,.238],[hx,.531,.238],[hx,.52,.219]],.005,12);
+  }
+  box(unit,m.toe,0,.846,0,1.51,.008,.419);
+  panel(unit,m.crosscut,0,.87,0,1.55,.45,.04,.008,.003).rotation.x=-quarterTurn;
 }
 
-function makeTelevision(parent, colors) {
-  const tv = assembly(parent, 'Television and wheeled stand', 0.55, -4.62);
-  markPlacement(tv, '移動電視', rectangleOutline(-0.857, -0.325, 0.857, 0.268), { id: 'tv' });
-  const { dark, stand, screen, steel } = colors;
-  roundedPanel(tv, stand, 0, 1.474, 0, 1.714, 0.985, 0.058, 0.013);
-  roundedPanel(tv, screen, 0, 1.48, 0.031, 1.666, 0.926, 0.009, 0.007);
-  box(tv, steel, 0, 1.003, 0.034, 1.642, 0.01, 0.008, false);
-  box(tv, colors.indicator, 0.745, 1.004, 0.04, 0.012, 0.006, 0.002, false);
-
-  for (const x of [-0.105, 0.105]) {
-    rod(tv, stand, [x, 0.11, -0.073], [x, 1.41, -0.071], 0.026);
+function divider(parent,m,x,z,width,yaw = 0) {
+  const g = group(parent,'Upholstered privacy partition',x,z,yaw);
+  footprint(g,'灰色隔板',-width/2,-.041,width/2,.041);
+  box(g,m.trim,0,.616,0,width,1.224,.078);
+  for (const s of sides) {
+    panel(g,m.partition,0,.621,s*.037,width-.013,1.214,.008,.006,.002);
   }
-  for (const y of [0.29, 0.79]) {
-    box(tv, stand, 0, y, -0.073, 0.233, 0.048, 0.035);
-  }
-  roundedPanel(tv, stand, 0, 0.58, 0.065, 0.422, 0.289, 0.031, 0.038).rotation.x = -Math.PI / 2;
-
-  for (const sign of [-1, 1]) {
-    bentTube(tv, stand, [[0, 0.122, -0.103], [sign * 0.23, 0.11, 0.036], [sign * 0.346, 0.08, 0.23]], 0.029, 12);
-    bentTube(tv, stand, [[0, 0.122, -0.103], [sign * 0.22, 0.102, -0.171], [sign * 0.322, 0.07, -0.29]], 0.025, 12);
-    caster(tv, colors, sign * 0.346, 0.235, 0.032);
-    caster(tv, colors, sign * 0.322, -0.29, 0.03);
-  }
-  bentTube(tv, dark, [[0.26, 1.07, -0.035], [0.20, 0.68, -0.121], [0.02, 0.34, -0.258], [-0.24, 0.012, -0.53]], 0.006, 20);
+  panel(g,m.trim,0,1.236,0,width,.082,.016,.008,.002).rotation.x=quarterTurn;
 }
 
-// This black workstation is beside the TV in the reverse view, without an exhibit label.
-function makeEntranceWorkbench(parent, colors) {
-  const bench = assembly(parent, 'Black workstation by the entrance window', 2.42, -5.01);
-  markPlacement(bench, '入口工作臺', rectangleOutline(-.93, -.205, .93, .205));
-  const { stand, dark, screen, steel, silver, white } = colors;
-  // Solid left cabinet; open rectangular frame and pale inset door on the right.
-  box(bench, stand, -.686, .411, 0, .413, .68, .383);
-  for (const x of [-.865, -.505, .495, .895]) {
-    for (const z of [-.147, .147]) caster(bench, colors, x, z, .031);
+// Each ring describes height, width radius, fore/aft radius and offset.
+function porcelain(parent, material, sections, exponent = 1) {
+  const s = n => Math.sign(n)*Math.abs(n)**exponent;
+  const segments = 48;
+  const bowl = surface(parent,material,segments,sections.length-1,(u,v,j) => {
+    const [y,rx,rz,z] = sections[j];
+    return [rx*s(Math.sin(tau*u)), y, z+rz*s(Math.cos(tau*u))];
+  },true);
+  // Smooth the shared edge of the first and last segments through the glaze.
+  const normals = bowl.geometry.attributes.normal;
+  for (let i=0; i<normals.count; i+=segments+1) {
+    const a = new THREE.Vector3().fromBufferAttribute(normals,i);
+    const b = new THREE.Vector3().fromBufferAttribute(normals,i+segments);
+    a.add(b).normalize();
+    normals.setXYZ(i,a.x,a.y,a.z);
+    normals.setXYZ(i+segments,a.x,a.y,a.z);
   }
-  box(bench, stand, .70, .39, 0, .444, .649, .39);
-  box(bench, colors.cabinetInterior, .70, .371, .197, .396, .546, .012);
-  box(bench, dark, .85, .596, .209, .020, .068, .012);
-  box(bench, stand, .694, .725, 0, .473, .046, .404);
-  box(bench, stand, -.14, .70, 0, 1.53, .079, .394);
-
-  const hood = new THREE.Shape();
-  hood.moveTo(-.894, .739);
-  hood.lineTo(.493, .739);
-  hood.lineTo(.493, 1.038);
-  hood.lineTo(-.398, 1.038);
-  hood.lineTo(-.894, .818);
-  hood.closePath();
-  mesh(bench, shapeExtrusion(hood, .365, .003), stand, 0, 0, -.184);
-  for (const x of [-.409, .04, .442]) {
-    box(bench, dark, x, .884, .184, .012, .269, .012);
-  }
-  box(bench, steel, .335, .908, .193, .037, .101, .010);
-  box(bench, dark, .335, .907, .2, .008, .056, .006);
-  roundedPanel(bench, stand, .526, 1.186, -.09, .489, .288, .030, .009);
-  roundedPanel(bench, screen, .526, 1.186, -.072, .462, .259, .006, .004);
-  box(bench, stand, .526, .920, -.12, .043, .392, .044);
-  box(bench, dark, .526, .755, -.11, .181, .037, .13);
-  // A white cylindrical device on a short swivel stand is visible on the sloping housing.
-  cylinder(bench, white, -.399, 1.045, -.008, .040, .04, .012);
-  rod(bench, silver, [-.399, 1.05, -.008], [-.399, 1.105, -.008], .010);
-  cylinder(bench, white, -.399, 1.175, -.008, .023, .023, .142);
-  // The tall wrapped flat panel stands against the wall, behind the right edge of the TV.
-  const covered = assembly(parent, 'Wrapped panel behind television', 1.19, -5.157);
-  markPlacement(covered, '展示板', rectangleOutline(-.236, -.035, .236, .068));
-  roundedPanel(covered, colors.white, 0, .787, 0, .47, 1.475, .057, .021).rotation.x = -.043;
-  box(covered, stand, 0, .042, .014, .469, .058, .105);
 }
 
-function makeCounterSeating(parent, colors) {
-  function seat(name, x, z, yaw, padded) {
-    const chair = assembly(parent, name, x, z, yaw);
-    markPlacement(chair, '櫃檯座椅', rectangleOutline(-.216, -.23, .216, .231));
-    const finish = padded ? colors.chairGold : colors.white;
-    const frame = padded ? colors.stand : colors.white;
-    const cushion = roundedPanel(chair, finish, 0, .442, 0, .402, .381, padded ? .067 : .031, .068);
-    cushion.rotation.x = -Math.PI / 2;
-    for (const side of [-1, 1]) {
-      const x = side * .158;
-      for (const z of [-.14, .14]) rod(chair, frame, [x * 1.19, .016, z * 1.34], [x, .433, z], .012);
-      rod(chair, frame, [x, .424, -.143], [x, .744, -.208], .012);
+function washroom(parent,m) {
+  const basin = group(parent,'Bathroom washbasin',.565,4.57,-quarterTurn);
+  footprint(basin,'洗手盆',-.324,-.262,.324,.274);
+  const rim = roundedRect(.632,.508,.043);
+  rim.holes.push(roundedRect(.465,.32,.112,0,.052));
+  profile(basin,m.porcelain,rim,0,.824,0,.106,.005).rotation.x=-quarterTurn;
+  porcelain(basin,m.porcelain,[
+    [.685,0,0,-.052],[.69,.102,.088,-.052],[.728,.212,.135,-.052],
+    [.817,.255,.175,-.052],[.876,.243,.169,-.052],[.876,.226,.157,-.052],
+    [.864,.215,.151,-.052],[.802,.193,.127,-.052],[.748,.142,.101,-.052],
+    [.734,.103,.079,-.052],[.726,.034,.03,-.052],[.724,0,0,-.052],
+  ],.78);
+  disc(basin,m.steel,0,.729,-.052,.031,.005);
+  disc(basin,m.dark,0,.732,-.052,.022,.003);
+  disc(basin,m.chrome,0,.881,.173,.027,.009);
+  disc(basin,m.dark,0,.966,.173,.021,.169);
+  tube(basin,m.dark,[[0,1.024,.173],[0,1.024,.116],[0,1.021,.036],[0,1.008,.023]],.013);
+  panel(basin,m.dark,0,1.057,.149,.023,.092,.009,.006).rotation.x=-quarterTurn;
+  tube(basin,m.chrome,[[0,.686,-.05],[0,.512,-.05],[0,.494,.04],[0,.586,.075],[0,.587,.221]],.018);
+  for (const x of [-.29,.29]) {
+    for (const z of [-.222,.222]) box(basin,m.dark,x,.387,z,.024,.773,.024);
+    box(basin,m.dark,x,.092,0,.024,.024,.453);
+  }
+  box(basin,m.dark,0,.092,.222,.6,.024,.024);
+  const wc = group(parent,'Bathroom toilet',3.149,3.433,-quarterTurn);
+  footprint(wc,'馬桶',-.199,-.282,.199,.344);
+  porcelain(wc,m.porcelain,[
+    [.003,0,0,-.015],[.003,.137,.231,-.012],[.013,.145,.236,-.012],
+    [.077,.147,.238,-.011],[.18,.152,.249,-.004],[.28,.178,.286,.018],
+    [.361,.19,.302,.028],[.388,.19,.302,.028],[.396,.185,.298,.028],
+    [.398,.144,.214,.076],[.393,.14,.203,.076],[.348,.126,.182,.076],
+    [.275,.099,.122,.074],[.236,.063,.076,.061],[.225,0,0,.061],
+  ],.8);
+  disc(wc,m.edge,0,.253,.063,.078,.003).scale.z=1.19;
+  porcelain(wc,m.white,[
+    [.401,.137,.207,.082],[.401,.184,.254,.082],[.409,.187,.258,.082],
+    [.42,.184,.255,.082],[.424,.168,.239,.082],[.422,.13,.2,.082],
+    [.414,.126,.193,.082],[.404,.129,.194,.082],[.401,.137,.207,.082],
+  ],.91);
+  panel(wc,m.porcelain,0,.519,-.207,.357,.272,.14,.029,.009);
+  panel(wc,m.white,0,.662,-.207,.364,.147,.024,.026,.005).rotation.x=-quarterTurn;
+  disc(wc,m.chrome,.095,.675,-.207,.022,.006);
+  const lid = group(wc,'Raised seat cover',0,-.067);
+  lid.position.y=.42;
+  lid.rotation.x=-.149;
+  panel(lid,m.white,0,.211,0,.353,.422,.027,.164,.007);
+  for (const s of sides) {
+    disc(lid,m.edge,s*.083,.009,0,.019,.072).rotation.z=quarterTurn;
+    panel(lid,m.frame,s*.126,.188,.015,.018,.037,.006,.008);
+  }
+}
+
+function seating(parent,m) {
+  function seat(x,z,yaw,padded) {
+    const chair = group(parent,padded ? 'Ochre chair' : 'Slatted chair',x,z,yaw);
+    footprint(chair,'櫃檯座椅',-.216,-.23,.216,.231);
+    const frame = padded ? m.dark : m.white;
+    const finish = padded ? m.gold : m.white;
+    panel(chair,finish,0,.441,0,.412,.398,padded ? .07 : .035,.079,padded ? .024 : .011).rotation.x=-quarterTurn;
+    for (const s of sides) {
+      const x=s*.168;
+      tube(chair,frame,[[x*1.13,.006,-.181],[x,.401,-.132],[x,.417,.117],[x*1.13,.006,.187]],.012,19);
+      rod(chair,frame,[x,.401,-.136],[x,.745,-.21],.012);
+      for (const z of [-.181,.187]) disc(chair,m.edge,x*1.13,.009,z,.013,.018);
     }
     if (padded) {
-      const back = roundedPanel(chair, finish, 0, .761, -.203, .365, .234, .056, .080);
-      back.rotation.x = -.095;
+      panel(chair,m.gold,0,.738,-.188,.372,.242,.067,.107,.023).rotation.x=-.105;
     } else {
-      for (let i = 0; i < 5; i++) {
-        roundedPanel(chair, finish, 0, .558 + i * .047, -.168 - i * .011, .373, .032, .023, .012);
+      for (let i=0;i<5;i++) {
+        const z=-.18-.011*i;
+        const slat=panel(chair,m.white,0,.545+.048*i,z,.37,.036,.023,.012,.005);
+        slat.rotation.x=-.195;
       }
     }
   }
-  seat('Yellow padded chair behind counter', 3.219, .135, -1.36, true);
-  seat('White slatted chair behind counter', 2.603, -.072, -2.75, false);
-  const board = assembly(parent, 'Stored panel against partition', 2.95, 1.632);
-  markPlacement(board, '展示板', rectangleOutline(-.35, -.08, .35, .088));
-  const boardFace = roundedPanel(board, colors.storedPanel, 0, .658, 0, .695, 1.318, .030, .010);
-  boardFace.rotation.x = .113;
+  seat(3.219,.135,-1.36,true);
+  seat(2.603,-.072,-2.75,false);
+  const panelStand=group(parent,'Stored panel against partition',2.95,1.632);
+  footprint(panelStand,'展示板',-.35,-.08,.35,.088);
+  panel(panelStand,m.wrapped,0,.658,0,.695,1.318,.03,.01).rotation.x=.113;
 }
 
-function partition(parent, colors, x, z, width, height, angle = 0) {
-  const panel = assembly(parent, 'Fabric partition', x, z, angle);
-  markPlacement(panel, '灰色隔板', rectangleOutline(-width / 2, -0.041, width / 2, 0.041));
-  const { fabric, partitionEdge } = colors;
-  box(panel, partitionEdge, 0, height / 2, 0, width, height, 0.075);
-  box(panel, fabric, 0, height / 2, 0, width - 0.014, height - 0.014, 0.082);
-}
-
-function bedEndboard(bed, colors, end, brown) {
-  const width = .89, height = end < 0 ? .43 : .395;
-  const y = .435 + height / 2;
-  const shape = roundedOutline(width, height, .057);
-  for (const cx of [-.325, .325]) {
-    const hole = new THREE.Path();
-    const cy = height / 2 - .066, w = .071, h = .029, r = .014;
-    hole.moveTo(cx - w + r, cy - h);
-    hole.quadraticCurveTo(cx - w, cy - h, cx - w, cy - h + r);
-    hole.lineTo(cx - w, cy + h - r);
-    hole.quadraticCurveTo(cx - w, cy + h, cx - w + r, cy + h);
-    hole.lineTo(cx + w - r, cy + h);
-    hole.quadraticCurveTo(cx + w, cy + h, cx + w, cy + h - r);
-    hole.lineTo(cx + w, cy - h + r);
-    hole.quadraticCurveTo(cx + w, cy - h, cx + w - r, cy - h);
-    hole.closePath();
-    shape.holes.push(hole);
-  }
-  const depth = .046;
-  const shell = shapeExtrusion(shape, depth, .005);
-  shell.translate(0, 0, -depth / 2);
-  mesh(bed, shell, brown ? colors.oakFrame : colors.bedFrame, end * 1.008, y, 0).rotation.y = Math.PI / 2;
-  roundedPanel(bed, brown ? colors.deepWood : colors.bedInset,
-    end * 1.008, y - .035, 0, .79, height * .45, depth + .016, .025).rotation.y = Math.PI / 2;
-}
-
-function bedding(bed, colors) {
-  const pillow = new THREE.SphereGeometry(1, 28, 14);
-  const positions = pillow.getAttribute('position');
-  const soften = (n, power) => Math.sign(n) * Math.abs(n) ** power;
-  for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
-    positions.setXYZ(i, .199 * soften(x, .5),
-      .075 * soften(y, .82) + .003 * Math.sin(15 * z + 6 * x) * (1 - y * y),
-      .338 * soften(z, .45));
-  }
-  pillow.computeVertexNormals();
-  mesh(bed, pillow, colors.pillow, -.735, .641, 0).rotation.z = -.14;
-  // A folded sheet sits at the foot of each bed. Leave the rest of the mattress exposed.
-  for (let layer = 0; layer < 3; layer++) {
-    const sheet = roundedPanel(bed, colors.blanket, .687 - layer * .007, .576 + layer * .009,
-      .012 + layer * .006, .389 - layer * .016, .717 - layer * .008, .015, .023);
-    sheet.rotation.x = -Math.PI / 2;
-    sheet.rotation.z = .015 * (layer - 1);
-  }
-}
-
-function makeBed(parent, colors, z, id, label) {
-  const bed = assembly(parent, 'Adjustable care bed', -2.376, z);
-  bed.scale.set(0.948, 1, 1.071);
-  markPlacement(bed, label, rectangleOutline(-1.054, -0.467, 1.054, 0.467), { id });
-  const { steel, bedFrame, bedPad } = colors;
-  box(bed, bedFrame, 0, 0.339, 0, 1.793, 0.096, 0.825);
-  box(bed, steel, 0, 0.192, 0, 1.43, 0.054, 0.615);
-  for (const x of [-0.803, 0.803]) {
-    for (const z of [-0.36, 0.36]) {
-      rod(bed, steel, [x, 0.095, z], [x * 0.75, 0.31, z], 0.027);
-      caster(bed, colors, x, z, 0.051);
+function television(parent,m) {
+  const tv=group(parent,'Television and wheeled stand',.55,-4.62);
+  footprint(tv,'移動電視',-.857,-.325,.857,.268,'tv');
+  panel(tv,m.dark,0,1.476,-.002,1.714,.985,.054,.017,.006);
+  panel(tv,m.screen,0,1.48,.026,1.676,.936,.006,.005,.001);
+  box(tv,m.steel,0,1.001,.027,1.68,.004,.004);
+  box(tv,m.teal,.758,.998,.03,.009,.004,.002);
+  panel(tv,m.rubber,0,1.386,-.051,1.296,.689,.079,.04,.02);
+  for (let i=0;i<29;i++) box(tv,m.dark,(i-14)*.036,1.676,-.091,.012,.054,.004);
+  for (const y of [1.264,1.56]) box(tv,m.dark,0,y,-.104,.754,.068,.029);
+  for (const s of sides) {
+    box(tv,m.dark,s*.098,.864,-.137,.053,1.491,.055);
+    box(tv,m.rubber,s*.098,.515,-.106,.034,.728,.008);
+    for (const z of [-.276,.222]) {
+      const x=s*.338;
+      tube(tv,m.dark,[[0,.134,-.136],[x*.37,.131,-.12+z*.33],[x*.76,.103,z*.69],[x,.078,z]],.022,12);
+      caster(tv,m,x,z,.032,s*.475);
     }
   }
-  for (const x of [-0.48, 0.48]) {
-    rod(bed, steel, [x - 0.23, 0.224, 0.02], [x + 0.15, 0.43, 0.02], 0.027);
-  }
-  roundedPanel(bed, bedFrame, 0, 0.423, 0, 1.955, 0.895, 0.064, 0.057).rotation.x = -Math.PI / 2;
-  roundedPanel(bed, bedPad, 0, 0.507, 0, 1.879, 0.819, 0.107, 0.068).rotation.x = -Math.PI / 2;
-  bedding(bed, colors);
-  for (const end of [-1, 1]) bedEndboard(bed, colors, end, id === 'farBed');
-  for (const side of [-.433, .433]) {
-    rod(bed, steel, [-.82, .473, side], [.82, .473, side], .019);
-    for (const x of [-.64, -.10, .54]) {
-      rod(bed, bedFrame, [x - .045, .39, side], [x + .042, .471, side], .015);
-    }
-  }
+  for(const y of [.153,.759]) box(tv,m.dark,0,y,-.138,.25,.053,.046);
+  panel(tv,m.dark,0,.533,.03,.435,.29,.027,.039,.006).rotation.x=-quarterTurn;
+  tube(tv,m.rubber,[[.405,1.118,-.082],[.21,.73,-.144],[.05,.311,-.17],[-.177,.013,-.303]],.006);
 }
 
-function makeWoodCabinet(parent, colors) {
-  // Keep the published layout's pivot. The blue cart shares this assembly along
-  // the wall; allow its full photographed width beside the wooden desktop.
-  const station = assembly(parent, 'Woodgrain storage cabinet', -2.37, 0.33);
-  markPlacement(station, '木紋矮櫃', rectangleOutline(-1.092, -.275, .975, .225), { id: 'woodCabinet' });
-  const cabinet = assembly(station, 'Cabinet body', .20);
-  const { cabinetWood, cabinetToeKick } = colors;
-  box(cabinet, cabinetToeKick, 0, 0.034, -0.008, 1.475, 0.065, 0.409);
-  box(cabinet, cabinetWood, 0, 0.087, -0.007, 1.51, 0.046, 0.419);
-  box(cabinet, cabinetWood, 0, 0.476, -0.201, 1.505, 0.748, 0.03);
-  for (const x of [-0.742, -0.21, 0.21, 0.742]) {
-    box(cabinet, cabinetWood, x, 0.476, 0, 0.026, 0.748, 0.42);
+function entrance(parent,m) {
+  const bench=group(parent,'Workstation by the entrance window',2.42,-5.01);
+  footprint(bench,'入口工作臺',-.93,-.205,.93,.205);
+  for(const x of [-.863,-.507,.504,.872]) {
+    for (const z of [-.142,.142]) caster(bench,m,x,z,.03);
   }
-  for (const y of [0.321, 0.578]) {
-    box(cabinet, cabinetWood, 0, y, -0.008, 0.399, 0.022, 0.391);
+  panel(bench,m.dark,-.687,.404,0,.42,.671,.384,.016);
+  box(bench,m.dark,-.141,.696,0,1.538,.077,.395);
+  box(bench,m.dark,.696,.701,0,.457,.057,.39);
+  for (const x of [.491,.893]) {
+    for (const z of [-.173,.173]) box(bench,m.dark,x,.377,z,.034,.615,.03);
+    box(bench,m.dark,x,.089,0,.034,.034,.378);
   }
-  for (const x of [-0.476, 0.476]) {
-    box(cabinet, cabinetWood, x, 0.477, 0.211, 0.492, 0.725, 0.022);
+  box(bench,m.dark,.696,.089,.172,.406,.034,.04);
+  panel(bench,m.interior,.694,.383,.167,.364,.556,.021,.008);
+  const fascia=new THREE.Shape();
+  fascia.moveTo(-.895,.735);
+  fascia.lineTo(.483,.735);
+  fascia.lineTo(.483,1.028);
+  fascia.lineTo(-.399,1.028);
+  fascia.lineTo(-.895,.816);
+  fascia.closePath();
+  profile(bench,m.dark,fascia,0,0,0,.364,.005);
+  for (const x of [-.39,.06]) {
+    panel(bench,m.rubber,x+.175,.889,.183,.394,.253,.014,.008);
   }
-  box(cabinet, cabinetWood, 0, 0.87, 0, 1.55, 0.04, 0.45);
-}
-
-function gatheredCurtain(parent, material, x, z, angle, width) {
-  const curtain = assembly(parent, 'Gathered privacy curtain', x, z, angle);
-  markPlacement(curtain, '隱私簾', rectangleOutline(-width / 2, -0.047, width / 2, 0.047));
-  const columns = 50;
-  const rows = 24;
-  const vertices = [];
-  const faces = [];
-  for (let row = 0; row <= rows; row++) {
-    const v = row / rows;
-    for (let col = 0; col <= columns; col++) {
-      const u = col / columns;
-      const fold = Math.sin(u * Math.PI * 15);
-      const gather = 1 - .47 * Math.exp(-((v - .54) ** 2) / .027);
-      vertices.push(
-        (u - 0.5) * width * gather,
-        2.85 - v * 2.57 + fold * 0.019 * v ** 4,
-        .039 * fold * gather + .008 * Math.sin(u * 15 + 6 * v),
-      );
-      if (row < rows && col < columns) {
-        const i = row * (columns + 1) + col;
-        const below = i + columns + 1;
-        faces.push(i, below, i + 1, i + 1, below, below + 1);
-      }
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  geometry.setIndex(faces);
-  geometry.computeVertexNormals();
-  mesh(curtain, geometry, material, 0, 0, 0);
-  const tieback = cylinder(curtain, material, 0, 2.85 - .54 * 2.57, 0, width * .272, width * .272, .049);
-  tieback.scale.z = .038 / (width * .272);
-}
-
-function makePrivacyCurtain(parent, colors) {
-  const area = assembly(parent, 'L-shaped bed privacy curtain');
-  box(area, colors.track, -2.043, 2.878, 3.193, 2.902, 0.034, 0.029, false);
-  box(area, colors.track, -0.592, 2.878, 4.024, 0.029, 0.034, 1.662, false);
-  gatheredCurtain(area, colors.privacyCurtain, -3.25, 3.193, 0, .39);
-}
-
-function ovalBowl(parent, material, y, z, radius, depth, scaleZ) {
-  const section = [
-    [0, -1], [0.45, -1], [0.62, -0.92], [0.83, -0.69], [0.95, -0.39],
-    [1, -0.12], [0.994, -0.026], [0.95, 0], [0.85, 0], [0.81, -0.07],
-    [0.75, -0.37], [0.61, -0.6], [0.37, -0.76], [0, -0.79],
-  ].map(([x, h]) => new THREE.Vector2(x * radius, h * depth));
-  const bowl = mesh(parent, new THREE.LatheGeometry(section, 40), material, 0, y, z);
-  bowl.scale.z = scaleZ;
-}
-
-function makeWashbasin(parent, colors) {
-  const basin = assembly(parent, 'Bathroom washbasin', .565, 4.57, -Math.PI / 2);
-  markPlacement(basin, '洗手盆', rectangleOutline(-0.324, -0.262, 0.324, 0.274));
-  const { ceramic, dark, silver } = colors;
-  const rim = roundedOutline(0.64, 0.515, 0.058);
-  const opening = new THREE.Path();
-  opening.absellipse(0, 0.045, 0.220, 0.169, 0, 2 * Math.PI, true);
-  rim.holes.push(opening);
-  planSlab(basin, ceramic, rim, 0.827, 0.044, 0.004);
-  ovalBowl(basin, ceramic, 0.872, -0.045, 0.245, 0.176, 0.815);
-  cylinder(basin, silver, 0, 0.736, -0.045, 0.019, 0.019, 0.004, false);
-  cylinder(basin, dark, 0, .968, .168, .018, .018, .194);
-  box(basin, dark, 0, 1.014, .099, .027, .025, .148);
-  for (const x of [-.29, .29]) {
-    for (const z of [-.222, .222]) box(basin, dark, x, .416, z, .023, .83, .023);
-    box(basin, dark, x, .09, 0, .023, .023, .455);
-  }
-  box(basin, dark, 0, .09, .222, .601, .023, .023);
-}
-
-function makeToilet(parent, colors) {
-  const toilet = assembly(parent, 'Bathroom toilet', 3.149, 3.433, -Math.PI / 2);
-  markPlacement(toilet, '馬桶', rectangleOutline(-0.199, -0.282, 0.199, 0.344));
-  const { ceramic, chrome } = colors;
-  cylinder(toilet, ceramic, 0, 0.118, 0.068, 0.148, 0.146, 0.233).scale.z = 1.43;
-  ovalBowl(toilet, ceramic, 0.418, 0.071, 0.199, 0.243, 1.374);
-  cylinder(toilet, colors.basinWater, 0, 0.252, 0.071, 0.076, 0.076, 0.004, false).scale.z = 1.374;
-  roundedPanel(toilet, ceramic, 0, 0.552, -0.208, 0.358, 0.323, 0.138, 0.044);
-  roundedPanel(toilet, ceramic, 0, 0.714, -0.207, 0.371, 0.149, 0.036, 0.038).rotation.x = -Math.PI / 2;
-  cylinder(toilet, chrome, 0, 0.733, -0.207, 0.019, 0.019, 0.006, false);
+  panel(bench,m.steel,.328,.898,.194,.034,.106,.008,.008);
+  box(bench,m.dark,.328,.898,.2,.01,.064,.004);
+  panel(bench,m.dark,.529,1.19,-.095,.497,.291,.03,.01);
+  panel(bench,m.screen,.529,1.195,-.078,.477,.265,.005,.003,.001);
+  box(bench,m.rubber,.528,.912,-.112,.048,.382,.065);
+  panel(bench,m.dark,.528,.746,-.098,.191,.126,.032,.016).rotation.x=quarterTurn;
+  disc(bench,m.white,-.396,1.039,0,.043,.015);
+  disc(bench,m.chrome,-.396,1.074,0,.011,.056);
+  disc(bench,m.white,-.396,1.17,0,.023,.145);
+  disc(bench,m.dark,-.396,1.206,.023,.012,.003).rotation.x=quarterTurn;
+  const board=group(parent,'Wrapped panel behind television',1.19,-5.157);
+  footprint(board,'展示板',-.236,-.035,.236,.068);
+  panel(board,m.white,0,.783,0,.469,1.472,.057,.025).rotation.x=-.043;
+  box(board,m.dark,0,.041,.015,.471,.056,.106);
 }
 
 export function buildFurniture() {
   const furniture = new THREE.Group();
   furniture.name = 'Room furniture';
-  const colors = {
-    white: matte('#eeeae3', 0.78),
-    laminate: matte('#f4f1ec', 0.51),
-    blue: matte('#5196af', 0.56),
-    plinth: matte('#6e6d66', 0.66, 0.2),
-    cabinetInterior: matte('#bdbab1'),
-    dark: matte('#1b1a19', 0.79),
-    stand: matte('#212427', 0.56, 0.12),
-    chairGold: matte('#d5a51e', .85),
-    storedPanel: matte('#a5aab5', .75),
-    steel: matte('#a19e97', 0.43, 0.42),
-    silver: matte('#77756f', 0.47, 0.6),
-    screen: matte('#202328', 0.41, 0.2),
-    indicator: matte('#9eab6c'),
-    fabric: fabricMaterial(),
-    partitionEdge: matte('#77716b'),
-    bedFrame: matte('#d0d0c5', 0.46),
-    bedPad: matte('#9eb9c8', 0.81),
-    pillow: matte('#a5c1d6', 0.94),
-    blanket: matte('#b3c3e0', 0.93),
-    bedInset: matte('#d69b5c', 0.67),
-    oakFrame: matte('#b89977', .71),
-    deepWood: matte('#94714e', .7),
-    cabinetWood: cabinetWoodMaterial(),
-    cabinetToeKick: matte('#6d6253'),
-    track: matte('#c6c5be', 0.62, 0.16),
-    privacyCurtain: new THREE.MeshStandardMaterial({
-      color: '#90b775', roughness: 0.95, side: THREE.DoubleSide,
-    }),
-    ceramic: matte('#efeee7', 0.32),
-    chrome: matte('#d1d0ca', 0.31, 0.65),
-    basinWater: matte('#bdcfd1', 0.27),
-  };
-
-  makeCounter(furniture, colors);
-  makeTelevision(furniture, colors);
-  makeEntranceWorkbench(furniture, colors);
-  makeCounterSeating(furniture, colors);
-  makeBed(furniture, colors, 4.239, 'farBed', '靠內側病床');
-  makeBed(furniture, colors, 1.892, 'nearBed', '靠入口病床');
-  makeWoodCabinet(furniture, colors);
-  makePrivacyCurtain(furniture, colors);
-  partition(furniture, colors, 0.233, 4.13, 2.276, 1.244, Math.PI / 2);
-  partition(furniture, colors, 1.846, 1.788, 3.278, 1.244);
-  makeWashbasin(furniture, colors);
-  makeToilet(furniture, colors);
+  const m = finishes();
+  counter(furniture,m);
+  television(furniture,m);
+  entrance(furniture,m);
+  seating(furniture,m);
+  makeBed(furniture,m,4.239,'farBed','靠內側病床');
+  makeBed(furniture,m,1.892,'nearBed','靠入口病床');
+  storage(furniture,m);
+  privacyCurtain(furniture,m);
+  divider(furniture,m,.233,4.13,2.276,quarterTurn);
+  divider(furniture,m,1.846,1.788,3.278);
+  washroom(furniture,m);
+  // Batch only within a rigid root. The editor and the station close-ups rely on
+  // these pivots remaining independent, including after loading a saved pose.
+  for (const root of furniture.children) batchEquipment(root);
   return furniture;
 }

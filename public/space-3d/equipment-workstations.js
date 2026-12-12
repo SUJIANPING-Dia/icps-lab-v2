@@ -1,290 +1,298 @@
 import * as THREE from './vendor/three.module.min.js';
+import { group } from './equipment-kit.js';
+import { caster, chrome, graphite, ink, keyboard, monitor, mouse, notebook, processor } from './device-hardware.js';
 
-// Mounted at floor level. Coordinates remain parallel to the room so a single
-// continuous work surface can be shared by the two surgical projects.
-const DARK = '#23292d', BLACK = '#161b1c', EDGE = '#41494c';
-const ASH = '#e4e9e5', BLUE = '#a6cbe0', METAL = '#bcc4c4';
-const screenMaterials = new Map();
-
-function group(p, name, x = 0, y = 0, z = 0, yaw = 0) {
-  const g = new THREE.Group();
-  g.name = name;
-  g.position.set(x, y, z);
-  g.rotation.y = yaw;
-  p.add(g);
-  return g;
-}
-
-function mesh(parent, geo, mat) {
-  const object = new THREE.Mesh(geo, mat);
-  parent.add(object);
-  return object;
-}
-
-function wire(p, k, points, radius = .0025, tint = DARK) {
-  const curve = new THREE.CatmullRomCurve3(points.map(([x,y,z]) => new THREE.Vector3(x,y,z)));
-  return mesh(p, new THREE.TubeGeometry(curve, points.length * 3, radius, 5, false), k.mat(tint));
-}
-
-function painted(key, fallback, width, height, draw) {
-  if (screenMaterials.has(key)) return screenMaterials.get(key);
-  let map;
-  if (typeof document !== 'undefined') {
-    const canvas = document.createElement('canvas');
-    canvas.width = width; canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      draw(ctx, width, height);
-      map = new THREE.CanvasTexture(canvas);
-      map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = 4;
-    }
-  }
-  const mat = new THREE.MeshBasicMaterial(map ? { map, toneMapped: false } : { color: fallback });
-  screenMaterials.set(key, mat);
-  return mat;
-}
-
-function screenGraphic(kind) {
-  return painted('display-' + kind, kind === 'TonView' ? DARK : '#c6d2d9', 512, 288, (c,w,h) => {
-    if (kind === 'TonView' || kind === 'laptop') {
-      const gradient = c.createLinearGradient(0,0,w,h);
-      gradient.addColorStop(0, '#303c45'); gradient.addColorStop(.48, '#17232d'); gradient.addColorStop(1, '#263742');
-      c.fillStyle = gradient; c.fillRect(0,0,w,h);
-      if (kind === 'laptop') { c.fillStyle = '#536775'; c.fillRect(0,h-7,w,7); }
-      return;
-    }
-    // Redrawn schematic interface without captured text, patient data, or real clinical images.
-    c.fillStyle = '#f2f4f2'; c.fillRect(0,0,w,h);
-    c.fillStyle = '#243844'; c.fillRect(0,0,w,31);
-    c.fillStyle = '#dcf2ee'; c.font = 'bold 17px sans-serif'; c.fillText(kind,18,22);
-    if (kind === 'iEar') {
-      c.fillStyle = '#d5dedf'; c.fillRect(0,31,77,h-31); c.fillRect(407,31,105,h-31);
-      c.fillStyle = '#4a86a0'; c.fillRect(9,58,58,8);
-      c.fillStyle = '#95a7ab';
-      for (let i=0;i<5;i++) c.fillRect(9,80+i*19,i%2 ? 35 : 44,4);
-      c.fillStyle = '#18242e'; c.fillRect(87,50,307,212);
-      const grad=c.createRadialGradient(236,153,6,236,153,91);
-      grad.addColorStop(0,'#7b8395'); grad.addColorStop(.53,'#62667a'); grad.addColorStop(.88,'#454758'); grad.addColorStop(1,'#2e3240');
-      c.fillStyle=grad; c.beginPath(); c.ellipse(238,155,85,91,-.15,0,2*Math.PI); c.fill();
-      c.strokeStyle='#8cabb1'; c.lineWidth=2; c.strokeRect(205,118,64,73);
-      c.fillStyle='#a7b8bd'; c.fillRect(421,63,66,7); c.fillRect(421,85,49,5);
-    } else {
-      c.fillStyle='#496574'; c.fillRect(79,67,354,24);
-      for(let i=0;i<6;i++) {
-        c.fillStyle=i%2 ? '#dce5e6' : '#e8ecea'; c.fillRect(79,94+i*23,354,20);
-        c.fillStyle='#a2b1b3'; c.fillRect(94,103+i*23,56+(i%3)*14,3);
-        c.fillStyle='#7e9698'; c.fillRect(330,103+i*23,19,3);
+// The two glossy resin forms in the cart share a single sculpt. Cross sections
+// are [height, half width, front, back] in mm, from foot to crown, facing -z.
+function bustGeometry() {
+  const sections=[
+    [0,92,-63,67],[4,94,-64,68],[21,94,-64,68],[38,89,-56,62],
+    [51,68,-44,54],[62,53,-36,51],[82,46,-33,51],[95,45,-34,54],
+    [100,43,-53,56],[103,43,-72,58],[108,44,-79,61],[118,49,-80,67],
+    [125,53,-78,70],[130,55,-78,72],[135,57,-78,74],[138,58,-78,76],
+    [141,60,-78,77],[147,62,-78,78],[153,64,-77,79],[157,66,-76,80],
+    [162,68,-76,80],[167,69,-77,81],[174,70,-77,81],[181,71,-76,81],
+    [189,71,-75,81],[196,72,-78,81],[202,72,-79,81],[211,72,-78,81],
+    [223,71,-75,79],[235,68,-72,75],[246,63,-65,70],[256,54,-56,60],
+    [264,43,-45,48],[270,30,-32,35],[274,14,-15,18],[275,0,0,0],
+  ];
+  const vertices=[], idx=[], n=64;
+  for (const [j,[y,w,front,back]] of sections.entries()) {
+    for(let i=0;i<n;i++) {
+      const a=2*Math.PI*i/n;
+      const corner=t=>y<40?Math.sign(t)*Math.abs(t)**.46:t;
+      const x=w*corner(Math.sin(a));
+      let z=(back+front)/2-(back-front)/2*corner(Math.cos(a));
+      if (Math.cos(a)>0&&y>=100) {
+        const bulge=(xc,yc,sx,sy)=>Math.exp(-(((Math.abs(x)-xc)/sx)**2+((y-yc)/sy)**2));
+        z-=21*bulge(0,163,9,12)+12*bulge(0,179,8,21)+7*bulge(9,158,8,5);
+        z-=6*bulge(39,165,17,15)+4*bulge(31,201,19,8);
+        z+=6*bulge(29,186,18,10)+3*bulge(19,139,4,4);
+        z-=4*bulge(5,141,10,2.3)+4*bulge(3,135,13,3)+2*bulge(0,113,15,7);
       }
-      c.fillStyle='#d1dcdc'; c.fillRect(79,246,354,11);
+      vertices.push(x*.001,y*.001,z*.001);
+      const id=j*n+i, next=j*n+(i+1)%n;
+      if(j) idx.push(id-n,id,next-n,next-n,id,next);
     }
-  });
-}
-
-function plate(p,k,code,x,y,z,w=.19) {
-  const g=group(p,'Project placard',x,y,z);
-  const h=w*.57;
-  k.box(g, '#d7e0e4', [w,.57*w,.003],[0,0,0]);
-  const m=painted('placard-'+code,'#ebf0ee',384,218,(c,sw,sh)=>{
-    c.fillStyle='#f1f5f4'; c.fillRect(0,0,sw,sh);
-    c.fillStyle='#c2dae6'; c.beginPath(); c.moveTo(0,0); c.lineTo(sw,0); c.lineTo(sw,13); c.bezierCurveTo(sw*.55,4,sw*.35,57,0,31); c.closePath(); c.fill();
-    c.fillStyle='#264d65'; c.textAlign='center'; c.font='bold 48px sans-serif'; c.fillText(code,sw/2,sh*.58);
-    c.fillStyle='#365d71'; c.font='16px sans-serif'; c.fillText('iCPS LAB',sw/2,sh*.84);
-  });
-  const f=mesh(g,new THREE.PlaneGeometry(w,h),m);
-  f.position.z=-.002; f.rotation.y=Math.PI;
-  return g;
-}
-
-function keyboard(p,k,x,y,z,w) {
-  const g=group(p,'Keyboard',x,y,z);
-  k.box(g,'#2a3033',[w,.014,w*.355],[0,.007,0]);
-  const keys=painted('keyboard','#414b4c',512,174,(c,sw,sh)=>{
-    c.fillStyle='#282d30'; c.fillRect(0,0,sw,sh);
-    for(let row=0;row<5;row++) for(let col=0;col<18;col++) {
-      if(row===4 && col>3 && col<9) continue;
-      const x=6+col*28, y=6+row*32, w=(row===4 && col===3 ? 165 : 24);
-      c.fillStyle='#41474a'; c.fillRect(x,y,w,26);
-      c.fillStyle='#8d9597'; c.fillRect(x+5,y+5,5,2);
-    }
-  });
-  const top=mesh(g,new THREE.PlaneGeometry(w*.97,w*.335),keys);
-  top.position.y=.0145; top.rotation.x=-Math.PI/2; top.rotation.z=Math.PI;
-}
-
-function monitor(p,k,code,x,y,z,w,yaw=0,placard=true) {
-  const g=group(p,code+' display',x,y,z,yaw), h=w*.572, baseH=w*.23;
-  k.box(g,DARK,[w*.40,.018,w*.26],[0,.009,0]);
-  k.box(g,'#323a3d',[w*.105,baseH,w*.065],[0,baseH/2,.018]);
-  const head=group(g,'Monitor housing',0,baseH+h*.5,0);
-  head.rotation.x=.055;
-  k.box(head,BLACK,[w,h,.022],[0,0,0]); k.box(head,DARK,[w*.73,h*.73,.028],[0,0,.018]);
-  const face=mesh(head,new THREE.PlaneGeometry(w-.018,h-.018),screenGraphic(code));
-  face.rotation.y=Math.PI; face.position.z=-.0117;
-  for(let i=0;i<7;i++) k.box(head,EDGE,[w*.21,.003,.004],[-w*.19,h*.12-i*.008,.0332]);
-  if(placard) plate(g,k,code,0,baseH+h+.048,-.003);
-  return g;
-}
-
-function processor(p,k,x,y,z,w=.13) {
-  const g=group(p,'Finned edge computer',x,y,z);
-  k.box(g,BLACK,[w,.048,w*.83],[0,.024,0]);
-  for(let i=0;i<9;i++) k.box(g,EDGE,[w*.044,.006,w*.79],[(i-4)*w*.10,.050,0]);
-  k.box(g,'#65a7a8',[.010,.003,.002],[w*.27,.024,-w*.42]);
-}
-
-function notebook(p,k,x,y,z) {
-  const g=group(p,'Notebook computer',x,y,z,-.025);
-  k.box(g,'#38414a',[.265,.012,.171],[0,.006,0]); keyboard(g,k,0,.008,-.003,.218);
-  const lid=group(g,'Laptop screen',0,.012,.073);
-  lid.rotation.x=.18;
-  k.box(lid,'#353b44',[.266,.158,.007],[0,.079,0]);
-  const f=mesh(lid,new THREE.PlaneGeometry(.25,.142),screenGraphic('laptop'));
-  f.position.set(0,.081,-.0038); f.rotation.y=Math.PI;
-}
-
-// The white exhibition heads in photos 7–9 have smooth blank faces and optical see-through glasses.
-function glassesDisplay(p,k,x,z,tilt=0) {
-  const g=group(p,'Display bust with optical glasses',x,0,z,tilt);
-  g.scale.setScalar(1.25);
-  const resin=k.mat('#f2f0e4',.01,.30);
-  const rings=[[.003,.071],[.016,.075],[.034,.060],[.047,.035],[.076,.028],[.094,.034],
-    [.105,.041],[.123,.054],[.147,.065],[.173,.070],[.198,.067],[.218,.057],[.232,.038],[.237,.006]];
-  const shell=mesh(g,new THREE.LatheGeometry(rings.map(([h,r])=>new THREE.Vector2(r,h)),18),resin);
-  shell.scale.z=.87;
-  k.ellipsoid(g,resin,[.012,.021,.018],[0,.14,-.051]);
-  for(const side of [-1,1]) {
-    k.ellipsoid(g,resin,[.010,.016,.010],[side*.063,.15,.002]);
-    k.box(g,BLACK,[.055,.010,.014],[side*.032,.172,-.052]);
-    k.box(g,'#759091',[.046,.018,.004],[side*.032,.157,-.055]);
-    for(const e of [-1,1]) k.box(g,DARK,[.005,.023,.007],[side*.032+e*.025,.158,-.055]);
-    k.box(g,DARK,[.054,.004,.007],[side*.032,.146,-.055]);
-    k.rod(g,k.mat(BLACK),[side*.061,.166,-.048],[side*.066,.156,.043],.005);
   }
-  k.box(g,DARK,[.02,.008,.009],[0,.167,-.055]);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function glassesDisplay(p,k,shape,x,z,tilt) {
+  const g=group(p,'Resin AR display',x,0,z,tilt);
+  const porcelain=k.mat('#f6f6f1',.065,.104), frame=k.mat('#11151b',.22,.27);
+  porcelain.envMapIntensity=1.28;
+  const lens=new THREE.MeshStandardMaterial({color:'#7d9cab',roughness:.055,metalness:.35,
+    opacity:.32,transparent:true,depthWrite:false});
+  k.mesh(g,porcelain,shape,[0,0,0]);
+  for (const s of [-1,1]) {
+    k.ellipsoid(g,porcelain,[.01,.024,.014],[s*.068,.167,.002]);
+    k.ellipsoid(g,'#d4d8d5',[.005,.014,.009],[s*.074,.169,.001]);
+    const eye=group(g,'Optical combiner',s*.037,.186,-.089,s*-.15);
+    k.round(eye,lens,[.056,.018,.003],[0,0,0],.001);
+    for(const y of [-.010,.010]) k.round(eye,frame,[.061,.004,.009],[0,y,0],.0018);
+    for(const x of [-.029,.029]) k.round(eye,frame,[.004,.020,.009],[x,0,0],.0019);
+    k.box(eye,chrome,[.002,.016,.001],[s*.008,0,-.002]);
+    k.round(eye,graphite,[.012,.017,.006],[s*.024,0,.006],.002);
+    k.round(eye,frame,[.019,.026,.042],[s*.037,.001,.014]);
+    k.round(g,frame,[.011,.018,.067],[s*.076,.188,-.038]).rotation.x=.06;
+    k.cable(g,frame,[[s*.076,.19,-.022],[s*.077,.193,0],[s*.075,.184,.025],[s*.072,.168,.04]],.004);
+  }
+  k.cable(g,'#c7c7c2',[[-.017,.139,-.076],[-.008,.138,-.080],[0,.138,-.08],[.008,.138,-.08],[.017,.139,-.076]],.0008);
+  k.round(g,frame,[.025,.007,.011],[0,.193,-.094],.003);
+  k.cable(g,ink,[[-.077,.185,.019],[-.089,.118,.018],[-.098,.067,.033],[-.103,.006,.048]],.0017);
 }
 
 function earCart(p,k) {
-  const g=group(p,'Blue instrument cart',-.706,0,-.022);
-  const w=.50,d=.442,top=.862;
-  const metal=k.mat(METAL,.48,.38);
-  for(const x of [-.211,.211]) for(const z of [-.162,.162]){
-    k.cylinder(g,metal,.015,.013,.043,[x,.065,z]);
-    const wheel=k.cylinder(g,'#58656b',.035,.035,.022,[x,.036,z]); wheel.rotation.z=Math.PI/2;
+  const g=group(p,'Instrument trolley',-.706,0,-.022);
+  const blue=k.mat('#96c3e3',.16,.31), enamel=k.mat('#e6e5dc',.13,.38);
+  const metal=k.mat(chrome,.68,.28);
+  for(const x of [-.207,.207]) for(const z of [-.167,.167]) caster(g,k,x,z);
+  k.round(g,enamel,[.49,.746,.419],[0,.457,.009]);
+  k.box(g,graphite,[.458,.689,.018],[0,.451,-.203]);
+  for(const s of [-1,1]) {
+    k.round(g,enamel,[.021,.733,.031],[s*.236,.45,-.207],.003);
+    k.round(g,enamel,[.061,.064,.027],[s*.197,.651,-.214],.002);
   }
-  k.box(g,'#ced5d5',[w-.014,.735,d-.018],[0,.449,0]);
-  k.box(g,'#435359',[w,.032,d],[0,.107,0]);
-  k.box(g,'#5b6c71',[w-.024,.69,.014],[0,.46,-d/2+.002]);
-  const rows=[[.237,.211],[.410,.118],[.530,.094],[.642,.084],[.75,.094]];
-  for(const [cy,h] of rows){
-    k.box(g,BLUE,[w-.034,h,.022],[0,cy,-d/2-.004]);
-    k.box(g,'#658392',[w*.30,.012,.009],[0,cy+h*.29,-d/2-.017]);
-    k.box(g,'#c0cdd0',[w*.31,.008,.010],[0,cy+h*.24,-d/2-.021]);
+  k.round(g,enamel,[.475,.03,.025],[0,.797,-.212]);
+  k.round(g,metal,[.008,.097,.036],[.246,.674,-.131]);
+  k.rod(g,metal,[.25,.648,-.132],[.26,.648,-.132],.012);
+  for(const [low,high] of [[.111,.304],[.308,.438],[.442,.498],[.53,.585],[.690,.779]]) {
+    const h=high-low;
+    k.round(g,blue,[.451,h,.037],[0,low+h*.5,-.215],.011);
+    k.round(g,'#6794ad',[.116,.033,.005],[0,high-.026,-.234],.002);
+    k.round(g,metal,[.114,.014,.014],[0,high-.018,-.24],.003);
   }
-  k.box(g,DARK,[w,.017,d],[0,top-.046,0]);
-  k.box(g,'#a8ccdc',[w,.040,d],[0,top-.019,0]);
-  for(const side of [-1,1]) k.box(g,'#bdd7dd',[.010,.019,d],[side*(w/2-.005),top+.006,0]);
-  const shelf=group(g,'Device tray',0,top+.001,0);
-  glassesDisplay(shelf,k,-.108,.095,-.10); glassesDisplay(shelf,k,.108,.084,.05);
-  processor(shelf,k,-.079,0,-.103,.091);
-  k.box(shelf,'#e9e8db',[.078,.018,.033],[.049,.010,-.087]);
-  const visorCase=group(shelf,'Optical equipment case',.067,.007,-.034);
-  k.box(visorCase,DARK,[.111,.017,.054],[0,.008,0]);
-  k.box(visorCase,BLACK,[.108,.048,.012],[0,.028,.024]).rotation.x=.18;
+  for(const y of [.514,.603]) for(let i=0;i<4;i++) {
+    const x=(i-1.5)*.112;
+    k.box(g,'#d6e0e4',[.105,.021,.01],[x,y,-.22]);
+    k.box(g,'#345f82',[.022,.021,.0012],[x+.041,y,-.225]);
+  }
+  for(const s of [-1,0,1]) {
+    k.round(g,'#bcd1d6',[.107,.061,.024],[s*.111,.652,-.216]);
+    k.round(g,'#7c8f92',[.084,.014,.005],[s*.111,.640,-.228],.002);
+  }
+  k.round(g,graphite,[.5,.019,.437],[0,.827,0]);
+  k.round(g,blue,[.5,.021,.438],[0,.852,0],.008);
+  for(const s of [-1,1]) {
+    k.round(g,blue,[.013,.021,.436],[s*.244,.866,0]);
+    k.round(g,blue,[.488,.021,.013],[0,.866,s*.214]);
+    k.round(g,graphite,[.167,.019,.014],[s*.162,.844,-.263]);
+    for(const dx of [-.076,.076]) {
+      k.round(g,graphite,[.016,.02,.054],[s*.162+dx,.844,-.242]);
+      k.disc(g,metal,.004,.003,[s*.162+dx,.844,-.271]);
+    }
+  }
+  const tray=group(g,'Optical accessories',0,.863);
+  const shape=bustGeometry();
+  glassesDisplay(tray,k,shape,-.108,.095,-.10);
+  glassesDisplay(tray,k,shape,.108,.084,.05);
+  processor(tray,k,-.145,0,-.055,.105).rotation.y=.24;
+  k.cable(tray,ink,[[-.161,.015,-.101],[-.178,.008,-.155],[-.114,.006,-.174],[-.107,.009,-.115],
+    [-.179,.011,-.132],[-.181,.004,-.188],[-.058,.012,-.159],[-.028,.010,-.166],[-.016,.008,-.170]]);
+  const box=group(tray,'Open optical case',.036,0,-.052);
+  k.round(box,ink,[.167,.027,.095],[0,.015,0],.012);
+  k.round(box,ink,[.165,.083,.018],[0,.062,.048],.009).rotation.x=.29;
+  for(const x of [-.038,.038]) k.round(box,graphite,[.043,.027,.079],[x,.039,.003],.008).rotation.x=-.15;
+  const scope=group(tray,'Hand-held display',.071,.021,-.159,-.13);
+  scope.rotation.z=.18;
+  k.round(scope,graphite,[.021,.012,.012],[-.088,0,0],.003);
+  k.round(scope,enamel,[.168,.025,.031],[0,0,0]);
+  k.round(scope,metal,[.061,.067,.015],[.07,.008,-.007]).rotation.x=.22;
+  k.round(scope,ink,[.055,.061,.004],[.07,.009,-.016],.002).rotation.x=.22;
+  k.disc(scope,metal,.008,.003,[.018,0,-.016]);
 }
 
 function ear(p,k) {
   monitor(p,k,'iEar',-.030,.89,.060,.454);
-  k.ellipsoid(p,DARK,[.022,.013,.032],[.160,.903,-.113]);
-  wire(p,k,[[0,.98,.09],[-.10,.90,.15],[-.25,.904,.16],[-.37,.887,.13],[-.44,.81,.06],[-.46,.85,-.03]],.003,'#dadbd4');
+  mouse(p,k,.160,.89,-.113);
+  k.round(p,'#e9e9df',[.211,.018,.037],[-.065,.901,.18]);
+  k.cable(p,'#e4e4dd',[[-.138,.9,.177],[-.247,.897,.139],[-.344,.896,.118],[-.407,.897,.04],
+    [-.417,.896,-.116],[-.432,.895,-.214],[-.437,.879,-.241],
+    [-.439,.786,-.252],[-.425,.613,-.258],[-.453,.277,-.259]],.004);
   earCart(p,k);
 }
 
 function tongue(p,k) {
   monitor(p,k,'TonView',.077,.89,.065,.432);
   keyboard(p,k,.08,.89,-.117,.268);
-  k.ellipsoid(p,DARK,[.02,.013,.029],[-.105,.903,-.116]);
-  notebook(p,k,-.230,.89,-.015);
-  wire(p,k,[[.05,.99,.09],[.12,.90,.14],[.18,.893,.08],[.16,.896,-.05]],.0026);
+  mouse(p,k,-.105,.89,-.116);
+  notebook(p,k);
+  k.cable(p,ink,[[.05,.99,.09],[.12,.90,.14],[.18,.893,.08],[.16,.896,-.05]]);
+  k.cable(p,ink,[[-.105,.9,-.09],[-.121,.894,-.063],[-.069,.894,-.062],[.026,.895,.03],[.11,.897,.123]]);
 }
 
-function cloth(p,k,zStart,zEnd,worldOrigin) {
-  const xs=[-.304,-.291,-.23,-.09,.07,.19,.29,.316,.323];
-  const zs=Math.round((zEnd-zStart)/.065);
-  const pos=[], idx=[];
-  for(let j=0;j<=zs;j++) for(let i=0;i<xs.length;i++){
-    const x=xs[i], z=zStart+(zEnd-zStart)*j/zs, wz=z+worldOrigin;
-    const undulation=.0014*Math.sin(21*x+13*wz)+.0012*Math.cos(30*wz-14*x);
-    let y=.886+undulation;
-    if(i===0) y-=.035+.009*Math.sin(22*wz);
-    if(i===xs.length-1) y-=.034+.005*Math.cos(23*wz);
-    pos.push(x,y,z);
-    if(j<zs && i<xs.length-1){ const n=j*xs.length+i; idx.push(n,n+xs.length,n+1,n+1,n+xs.length,n+xs.length+1); }
+// The two independently selectable stations share a cloth. Sample the ripples
+// in room coordinates to keep both halves aligned along the seam at z=-.34.
+function linenMaterial() {
+  const size=256, pixels=new Uint8Array(size*size*4);
+  // Tileable low ridges interrupted by short cross-grain creases.
+  for(let j=0;j<size;j++) for(let i=0;i<size;i++) {
+    const x=i*Math.PI*2/size, z=j*Math.PI*2/size;
+    const u=x+.06*Math.sin(4*z-2*x)+.012*Math.cos(13*z+7*x);
+    const v=z+.04*Math.sin(7*x+z);
+    const weave=Math.sin(23*u+9*v)*Math.cos(16*v-9*u)+Math.cos(39*u-11*v)*.6;
+    const fold=Math.abs(Math.sin(6*u+5*v+.65*Math.cos(9*v)));
+    const thread=.02*Math.sin(i*73+j*89);
+    const value=.85+.045*weave-.14*Math.exp(-fold*10)+thread;
+    const offset=(j*size+i)*4;
+    pixels[offset]=pixels[offset+1]=pixels[offset+2]=Math.round(value*255);
+    pixels[offset+3]=255;
   }
-  const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-  geom.setIndex(idx);geom.computeVertexNormals();
-  mesh(p,geom,k.mat('#239672',0,.95)).name='Green instrument drape';
+  const textile=new THREE.DataTexture(pixels,size,size);
+  textile.wrapS=textile.wrapT=THREE.RepeatWrapping;
+  textile.magFilter=THREE.LinearFilter;
+  textile.minFilter=THREE.LinearMipmapLinearFilter;
+  textile.generateMipmaps=true;
+  textile.needsUpdate=true;
+  return new THREE.MeshStandardMaterial({ color:'#269a76',map:textile,bumpMap:textile,bumpScale:.0018,
+    roughness:.96,side:THREE.DoubleSide,vertexColors:true });
+}
+const linen=linenMaterial();
+function drape(p,k,learning) {
+  const origin=learning?0:-1.20;
+  const start=learning ? -.34 : .156, end=learning ? .295 : .86;
+  const xs=[-.309,-.306,-.302,-.295,-.287,...Array.from({length:31},(_,i)=>-.277+i*.0182),.278,.288,.293,.298,.301];
+  const pos=[], colors=[], uv=[], idx=[], rows=40;
+  for(let j=0;j<=rows;j++) for(let i=0;i<xs.length;i++){
+    const x=xs[i], z=start+(end-start)*j/rows, wz=z+origin;
+    const over=Math.max(0,Math.abs(x+.004)-.282);
+    const far=Math.max(0,wz-.267);
+    const v=.48*Math.sin(x*62+wz*41)+.32*Math.sin(x*107-wz*54)+.2*Math.sin(x*35+wz*117);
+    const drop=over*2.15+far*2.9;
+    uv.push((x+Math.sign(x)*over)*2.28,(wz+far*2)*2.28);
+    const y=.882+.0022*v-drop*(1+.16*Math.sin(wz*36+x*22));
+    pos.push(x+over*.19*v,y,z+far*.17*v);
+    const val=(i===1||i===xs.length-2 ? .58 : 1)*(.934+.061*v);
+    colors.push(val,val,val);
+    if(j<rows&&i<xs.length-1) {
+      const a=j*xs.length+i, b=a+xs.length;
+      idx.push(a,b,a+1,a+1,b,b+1);
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  k.mesh(p,linen,geo,[0,0,0]).name='Draped green linen';
 }
 
-function arm(p,k,z,withBand=false) {
-  const g=group(p,'Overhead instrument camera',.247,.885,z);
-  const post=k.mat('#2e3639',.40,.45), black=k.mat(BLACK,.18,.50);
-  k.box(g,black,[.065,.009,.056],[0,.005,0]);
-  k.cylinder(g,post,.011,.014,.47,[0,.242,0]);
-  k.cylinder(g,post,.009,.009,.255,[0,.558,0]);
-  k.cylinder(g,black,.018,.018,.045,[0,.406,0]);
-  if(withBand) k.cylinder(g,'#a43237',.014,.014,.012,[0,.377,0]);
-  k.rod(g,post,[.030,.617,0],[-.270,.610,.030],.012);
-  k.rod(g,post,[-.183,.612,.022],[-.340,.589,.044],.008);
-  for(const [x,y,z0] of [[0,.62,0],[-.338,.588,.044]]) k.ellipsoid(g,black,[.019,.021,.016],[x,y,z0]);
-  k.box(g,BLACK,[.030,.047,.029],[-.339,.562,.044]);
-  k.ellipsoid(g,'#282e32',[.049,.016,.029],[-.338,.536,.044]);
-  k.cylinder(g,'#496471',.01,.011,.006,[-.338,.521,.044]);
-  wire(g,k,[[-.338,.561,.056],[-.315,.594,.048],[-.16,.594,.026],[-.01,.575,.008],[.015,.425,.018],[.027,.08,.018]],.0022);
+function arm(p,k,z,withBand) {
+  const g=group(p,'Overhead camera boom',.247,.882,z);
+  const black=k.mat(ink,.41,.34), metal=k.mat(chrome,.72,.25);
+  k.round(g,black,[.065,.009,.056],[0,.005,0]);
+  k.cylinder(g,black,.013,.013,.399,[0,.202,0]);
+  k.cylinder(g,graphite,.009,.009,withBand ? .285 : .229,[0,withBand ? .548 : .52,0]);
+  for(const y of [.402,.617]) {
+    k.cylinder(g,black,.019,.018,.046,[0,y,0]);
+    k.cylinder(g,metal,.015,.015,.004,[0,y-.023,0]);
+    k.rod(g,ink,[0,y,0],[.033,y+.007,0],.006);
+    k.rod(g,ink,[.029,y-.008,0],[.031,y+.018,0],.008);
+  }
+  if(withBand) {
+    k.cylinder(g,'#af203c',.014,.014,.014,[0,.365,0]);
+    k.cylinder(g,black,.015,.017,.047,[0,.700,0]);
+    k.cylinder(g,metal,.005,.005,.017,[0,.731,0]);
+    k.cylinder(g,black,.017,.017,.006,[0,.739,0]);
+  }
+  k.rod(g,black,[.026,.617,0],[-.321,.605,.044],.012);
+  k.rod(g,graphite,[-.131,.612,.017],[-.139,.612,.018],.015);
+  const joint=group(g,'Angle bracket',-.317,.604,.044);
+  k.disc(joint,black,.016,.025,[0,0,0]);
+  k.disc(joint,metal,.005,.027,[0,0,0],8);
+  k.cylinder(joint,black,.006,.010,.03,[0,-.02,0]);
+  k.round(joint,graphite,[.061,.01,.029],[0,-.033,0]);
+  k.round(joint,ink,[.022,.063,.032],[-.02,-.064,0]);
+  k.round(joint,black,[.087,.024,.043],[-.02,-.096,0],.012);
+  k.cylinder(joint,graphite,.017,.014,.008,[-.02,-.109,0],20);
+  k.cylinder(joint,k.mat('#33556a',.64,.12),.011,.011,.004,[-.02,-.114,0],18);
+  const lead=withBand
+    ? [[.016,.005,-.114],[.011,.005,-.405],[.015,.006,-.459],[.025,.009,-.536],[.026,.014,-.644]]
+    : [[-.014,.005,-.087],[-.065,.005,-.168],[-.099,.005,-.25],[-.106,.022,-.317]];
+  k.cable(g,ink,[[-.348,.51,.042],[-.348,.578,.04],[-.328,.616,.054],[-.201,.612,.031],
+    [-.132,.598,.022],[-.058,.471,.014],[.005,.201,.021],[.019,.016,.017],...lead],.002);
 }
 
-function ringTool(p,k,x,z,angle,tweezer=false) {
-  const g=group(p,tweezer?'Forceps':'Ring-handled instrument',x,.893,z,angle);
-  const metal=k.mat('#b8c3be',.65,.36);
-  if(tweezer) {
+function instrument(p,k,x,z,yaw,type) {
+  const g=group(p,type,x,.886,z,yaw);
+  const steel=k.mat('#d7d8d5',.83,.21);
+  const shadow=k.mat('#879396',.68,.32);
+  if(type==='Tissue forceps') {
     for(const s of [-1,1]) {
-      k.rod(g,metal,[0,0,-.079],[.008*s,.001,-.018],.0028,5);
-      k.rod(g,metal,[.008*s,.001,-.018],[.004*s,.002,.079],.0024,5);
+      k.round(g,steel,[.003,.005,.077],[.004*s,0,-.043],.001).rotation.y=.097*s;
+      k.cable(g,steel,[[s*.008,0,-.006],[s*.007,.001,.024],[s*.004,.002,.069],[s*.003,.004,.079]],.0018);
+      for(let i=0;i<7;i++) k.box(g,shadow,[.0035,.001,.001],[s*(.007-i*.0003),.0025,-.012-i*.003]);
     }
     return;
   }
   for(const s of [-1,1]) {
-    const ring=mesh(g,new THREE.TorusGeometry(.012,.0018,5,14),metal);
-    ring.position.set(s*.0125,.0023,-.062); ring.rotation.x=Math.PI/2; ring.scale.set(.85,1.15,1);
-    k.rod(g,metal,[s*.011,.002,-.049],[-s*.002,.002,.018],.0021,5);
-    k.rod(g,metal,[-s*.002,.002,.018],[-s*.0025,.002,.077],.0017,5);
+    const hoop=k.ring(g,steel,.012,.002,[s*.0122,.001,-.062],16);
+    hoop.rotation.x=Math.PI/2;
+    hoop.scale.set(.84,1.19,1);
+    k.cable(g,steel,[[s*.011,0,-.049],[s*.008,0,-.042],[s*.0025,s*.0007,.008],[-s*.002,0,.024]],.002,6);
+    if(type==='Curved clamp') {
+      k.cable(g,steel,[[-s*.002,0,.021],[-s*.0018,0,.057],[-s*.0015,.004,.076],[-s*.001,.009,.085]],.0016);
+    } else {
+      k.round(g,steel,[.003,.0025,.056],[-s*.002,0,.048],.001);
+    }
   }
+  k.cylinder(g,shadow,.0035,.0035,.0045,[0,.001,.017]);
 }
 
 function surgical(p,k,learning) {
-  // Photos 1 and 19–21 show one L-counter worktop, two down-facing cameras and a common monitor.
-  if(learning){
-    cloth(p,k,-.34,.273,0); arm(p,k,.143);
-    ringTool(p,k,-.072,.133,.88); ringTool(p,k,.055,-.05,1.03);
-    ringTool(p,k,-.113,-.225,.45,true);
-    processor(p,k,.141,.896,-.222,.123);
+  drape(p,k,learning);
+  arm(p,k,learning ? .143 : .597,!learning);
+  if(learning) {
+    instrument(p,k,-.072,.133,.88,'Curved clamp');
+    instrument(p,k,.055,-.05,1.03,'Surgical scissors');
+    instrument(p,k,-.113,-.225,.45,'Tissue forceps');
+    processor(p,k,.141,.881,-.222,.123);
   } else {
-    cloth(p,k,.156,.86,-1.20); arm(p,k,.597,true);
-    ringTool(p,k,-.061,.656,.92); ringTool(p,k,.038,.429,.44,true); ringTool(p,k,-.116,.286,.69);
-    const m=monitor(p,k,'iOP',.055,.875,-.061,.414,.42,false);
+    instrument(p,k,-.061,.656,.92,'Curved clamp');
+    instrument(p,k,.038,.429,.44,'Tissue forceps');
+    instrument(p,k,-.116,.286,.69,'Surgical scissors');
+    const m=monitor(p,k,'iOP',.055,.875,-.061,.414,.42);
     keyboard(m,k,0,0,-.138,.279);
-    k.ellipsoid(m,DARK,[.022,.013,.031],[-.177,.014,-.118]);
+    mouse(m,k,-.177,0,-.118);
     processor(p,k,.273,.875,-.085,.098);
-    plate(p,k,'iOP',.170,1.475,.602).rotation.y=Math.PI/2;
-    wire(p,k,[[.12,.965,-.031],[.20,.89,-.042],[.18,.885,.061],[.10,.887,.074]],.0025);
+    k.cable(p,ink,[[.12,.965,-.031],[.20,.89,-.042],[.18,.885,.061],[.10,.887,.074],
+      [.077,.882,.014],[.176,.881,-.01],[.284,.894,-.055]]);
   }
 }
 
 export function buildWorkstation(code,g,k) {
-  if(code==='iEar') ear(g,k);
-  else if(code==='TonView') tongue(g,k);
-  else if(code==='iSLM') surgical(g,k,true);
-  else if(code==='iOP') surgical(g,k,false);
-  else return false;
+  switch(code) {
+    case 'iEar': ear(g,k); break;
+    case 'TonView': tongue(g,k); break;
+    case 'iSLM': surgical(g,k,true); break;
+    case 'iOP': surgical(g,k,false); break;
+    default: return false;
+  }
   return true;
 }

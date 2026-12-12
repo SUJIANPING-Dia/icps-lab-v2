@@ -1,548 +1,457 @@
 import * as THREE from './vendor/three.module.min.js';
+import { acousticTile, marble, oak, plaster, surface } from './shell-finishes.js';
 
-const WIDTH = 7;
-const DEPTH = 10.55;
-const HEIGHT = 2.92;
-const THICKNESS = .13;
-const BED_WALL_COLUMN = { z: .90, width: .34, depth: .235 };
-const ENTRY_DOOR = { x: -2.155, width: 1.70, bottom: 0, top: 2.12 };
-const ENTRY_WINDOW = { x: 1.06, width: 2.38, bottom: .91, top: 2.50 };
-const REAR_WINDOWS = [
-  { x: -2.47, width: 1.36, bottom: .93, top: 2.27 },
-  { x: 2.54, width: 1.36, bottom: .93, top: 2.27 },
-];
+const WIDTH = 7, DEPTH = 10.55, HEIGHT = 2.92, WALL = .13;
+const LAMP_ROWS = [-3.6, -1.8, 0, 1.8, 3.6];
+const LAMP_COLUMNS = [-1.8, 0, 1.8];
+const TAU = Math.PI * 2;
 
-const standard = (color, roughness = .86, metalness = 0) =>
-  new THREE.MeshStandardMaterial({ color, roughness, metalness });
-
-function box(parent, size, position, material) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
-  mesh.position.set(...position);
-  parent.add(mesh);
-  return mesh;
-}
-
-function seededRandom(seed) {
-  return () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
+function palette() {
+  const finish = (roughness, metalness = 0) =>
+    new THREE.MeshStandardMaterial({ roughness, metalness, vertexColors: true });
+  const textile = surface(32, 32, (ctx, w, h) => {
+    ctx.fillStyle = '#f6f6f6';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#dedede';
+    for (let i = 0; i < 32; i += 2) {
+      ctx.fillRect(i, 0, 1, h);
+      ctx.fillRect(0, i, w, .5);
+    }
+  }, true);
+  textile.repeat.set(9, 9);
+  return {
+    matte: finish(.87),
+    chrome: finish(.36, .61),
+    satin: finish(.44, .08),
+    fabric: new THREE.MeshStandardMaterial({
+      side: THREE.DoubleSide, map: textile, roughness: 1, vertexColors: true,
+    }),
+    glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
   };
 }
 
-function canvasTexture(width, height, paint) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  paint(canvas.getContext('2d'), width, height);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
-  return texture;
-}
+// Compile each cutaway as one indexed mesh per finish. All dimensions below
+// are local to that section, so hiding one wall also hides its trim and fittings.
+class Section {
+  constructor(materials) {
+    this.m = materials;
+    this.parts = new Map();
+  }
 
-function woodFloorTexture() {
-  return canvasTexture(1408, 2110, (ctx, imageWidth, imageHeight) => {
-    // Boards run across the room in the entrance and reverse views.
-    ctx.translate(imageWidth, 0);
-    ctx.rotate(Math.PI / 2);
-    const width = imageHeight, height = imageWidth;
-    const random = seededRandom(167143);
-    const plankWidth = 32;
-    ctx.fillStyle = '#a38360';
-    ctx.fillRect(0, 0, width, height);
-
-    for (let x = 0; x < width; x += plankWidth) {
-      for (let y = -random() * 240; y < height;) {
-        const length = 190 + random() * 126;
-        const hue = 32 + random() * 4;
-        const saturation = 25 + random() * 6;
-        const lightness = 52 + random() * 4;
-        const grain = ctx.createLinearGradient(x, 0, x + plankWidth, 0);
-        grain.addColorStop(0, 'hsl(' + hue + ' ' + saturation + '% ' + (lightness - 2) + '%)');
-        grain.addColorStop(.38, 'hsl(' + hue + ' ' + saturation + '% ' + (lightness + 2) + '%)');
-        grain.addColorStop(1, 'hsl(' + hue + ' ' + saturation + '% ' + lightness + '%)');
-        ctx.fillStyle = grain;
-        ctx.fillRect(x + .6, y + .7, plankWidth - .7, length - .75);
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(x + .7, y + .9, plankWidth - 1, length - 1.2);
-        ctx.clip();
-        for (let fiber = 0; fiber < 34; fiber++) {
-          const startX = x + random() * plankWidth;
-          const startY = y - 15 + random() * length;
-          const drift = (random() - .5) * 4;
-          const run = 22 + random() * 128;
-          ctx.strokeStyle = fiber % 4 === 0 ? 'rgba(255,235,201,.16)' : 'rgba(88,57,35,.14)';
-          ctx.lineWidth = .35 + random() * .7;
-          ctx.beginPath();
-          ctx.moveTo(startX, startY);
-          ctx.bezierCurveTo(startX + drift, startY + run * .34, startX - drift, startY + run * .73,
-            startX + drift * .5, startY + run);
-          ctx.stroke();
-        }
-        if (random() < .23) {
-          const knotX = x + 8 + random() * 16;
-          const knotY = y + 22 + random() * (length - 44);
-          for (let line = 1; line <= 5; line++) {
-            ctx.strokeStyle = 'rgba(102,68,42,.14)';
-            ctx.lineWidth = .65;
-            ctx.beginPath();
-            ctx.moveTo(knotX, knotY - line * 4.7);
-            ctx.bezierCurveTo(knotX - line * 1.5, knotY - line * 3.7, knotX - line * .85, knotY + line * 2.3,
-              knotX + 1, knotY + line * 6.3);
-            ctx.bezierCurveTo(knotX + line * 1.6, knotY + line * 1.4, knotX + line * 1.25, knotY - line * 3.1,
-              knotX, knotY - line * 4.7);
-            ctx.stroke();
-          }
-        }
-        ctx.restore();
-        y += length;
-      }
+  add(geometry, finish, tint, x = 0, y = 0, z = 0) {
+    if (!this.parts.has(finish)) {
+      this.parts.set(finish, { position: [], normal: [], uv: [], color: [], index: [] });
     }
-  });
+    const batch = this.parts.get(finish);
+    const { position, normal, uv, color } = geometry.attributes;
+    const paint = new THREE.Color(tint);
+    const start = batch.position.length / 3;
+    for (let i = 0; i < position.count; i++) {
+      batch.position.push(position.getX(i) + x, position.getY(i) + y, position.getZ(i) + z);
+      batch.normal.push(normal.getX(i), normal.getY(i), normal.getZ(i));
+      batch.uv.push(uv.getX(i), uv.getY(i));
+      batch.color.push(
+        paint.r * (color ? color.getX(i) : 1),
+        paint.g * (color ? color.getY(i) : 1),
+        paint.b * (color ? color.getZ(i) : 1),
+      );
+    }
+    const indices = geometry.index;
+    for (let i = 0; i < (indices?.count ?? position.count); i++) {
+      batch.index.push(start + (indices ? indices.getX(i) : i));
+    }
+  }
+
+  box(finish, tint, x, y, z, w, h, d) {
+    this.add(new THREE.BoxGeometry(w, h, d), finish, tint, x, y, z);
+  }
+
+  group(name, x = 0, z = 0, yaw = 0) {
+    const group = new THREE.Group();
+    group.name = name;
+    group.position.set(x, 0, z);
+    group.rotation.y = yaw;
+    for (const [finish, batch] of this.parts) {
+      const geometry = new THREE.BufferGeometry();
+      for (const attr of ['position', 'normal', 'uv', 'color']) {
+        geometry.setAttribute(attr, new THREE.Float32BufferAttribute(batch[attr], attr === 'uv' ? 2 : 3));
+      }
+      geometry.setIndex(batch.index);
+      const mesh = new THREE.Mesh(geometry, finish);
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+    return group;
+  }
 }
 
-// The stone finish ends at the two fabric dividers, including across the open passage.
-function washroomFloor(fixed) {
-  const lowX = .233, lowZ = 1.788;
-  const w = WIDTH / 2 - lowX, d = DEPTH / 2 - lowZ;
-  const stone = canvasTexture(448, 480, (ctx, width, height) => {
-    const random = seededRandom(2113);
-    const field = Float32Array.from({ length: 128 * 128 }, random);
-    const sample = (x, y) => {
-      const ix = Math.floor(x), iy = Math.floor(y);
-      const tx = x - ix, ty = y - iy;
-      const u = tx * tx * (3 - 2 * tx), v = ty * ty * (3 - 2 * ty);
-      const i = ((iy & 127) << 7) + (ix & 127);
-      const j = ((iy & 127) << 7) + ((ix + 1) & 127);
-      return (field[i] * (1 - u) + field[j] * u) * (1 - v)
-        + (field[(i + 128) & 16383] * (1 - u) + field[(j + 128) & 16383] * u) * v;
+function floor(materials) {
+  const base = new Section(materials);
+  const w = WIDTH / 2, d = DEPTH / 2;
+  const marbleX = .233, marbleZ = 1.788;
+  base.box(materials.matte, 0x958b7d, 0, -.077, 0, WIDTH + 2 * WALL, .132, DEPTH + 2 * WALL);
+  base.box(materials.matte, 0xb19d82, 0, -.009, 0, WIDTH + .008, .004, DEPTH + .008);
+
+  // Share world-space UVs across the two runs of oak. The edge samples
+  // concentrate vertex shading at the skirting instead of using decals.
+  function finish(material, left, right, front, back) {
+    const axis = (a, b) => {
+      const steps = Math.ceil((b - a) / .50);
+      const mid = Array.from({ length: steps }, (_, i) => a + .34 + (b - a - .68) * i / (steps - 1));
+      return [a, a + .025, a + .105, ...mid, b - .105, b - .025, b];
     };
-    const pixels = ctx.createImageData(width, height);
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const cloud = sample(x * .036, y * .036);
-        const warp = .62 * sample(x * .018 + 3, y * .019 + 8) + .22 * cloud
-          + .16 * sample(x * .12, y * .12);
-        const ridge = Math.abs(sample(x * .042 + warp * 3.5, y * .017 + warp * 2 + x * .016) - .54);
-        const grain = 208 + cloud * 13 + random() * 3 - 20 * Math.exp(-ridge * 25);
-        const index = (y * width + x) * 4;
-        pixels.data[index] = grain - 3;
-        pixels.data[index + 1] = grain;
-        pixels.data[index + 2] = grain + 1;
-        pixels.data[index + 3] = 255;
+    const xs = axis(left, right), zs = axis(front, back);
+    const panel = new THREE.PlaneGeometry(1, 1, xs.length - 1, zs.length - 1);
+    panel.rotateX(-Math.PI / 2);
+    const { position, uv } = panel.attributes;
+    const color = [];
+    for (let j = 0; j < zs.length; j++) {
+      for (let i = 0; i < xs.length; i++) {
+        const x = xs[i], z = zs[j], k = j * xs.length + i;
+        position.setXYZ(k, x, 0, z);
+        uv.setXY(k, x - marbleX, marbleZ - z);
+        const edge = Math.min(w - Math.abs(x), d - Math.abs(z));
+        const ao = 1 - .43 * Math.exp(-edge / .077) - .22 * Math.exp(-edge / .92);
+        color.push(ao, ao, ao);
       }
     }
-    ctx.putImageData(pixels, 0, 0);
-    ctx.lineWidth = .65;
-    ctx.strokeStyle = 'rgba(108,117,116,.22)';
-    ctx.beginPath();
-    for (let x = 0; x < width; x += width * .6 / w) {
-      ctx.moveTo(x, 0); ctx.lineTo(x, height);
-    }
-    for (let y = 0; y < height; y += height * .6 / d) {
-      ctx.moveTo(0, y); ctx.lineTo(width, y);
-    }
-    ctx.stroke();
-  });
-  const tile = new THREE.Mesh(new THREE.PlaneGeometry(w, d),
-    new THREE.MeshStandardMaterial({ map: stone, roughness: .64, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
-  tile.rotation.x = -Math.PI / 2;
-  tile.position.set(lowX + w / 2, .003, lowZ + d / 2);
-  tile.receiveShadow = true;
-  fixed.add(tile);
-}
-
-function floor(fixed) {
-  box(fixed, [WIDTH + 2 * THICKNESS, .145, DEPTH + 2 * THICKNESS], [0, -.078, 0], standard(0x8f8a80));
-  const finish = new THREE.MeshStandardMaterial({ map: woodFloorTexture(), roughness: .78 });
-  const parquet = new THREE.Mesh(new THREE.PlaneGeometry(WIDTH, DEPTH), finish);
-  parquet.rotation.x = -Math.PI / 2;
-  parquet.receiveShadow = true;
-  fixed.add(parquet);
-  washroomFloor(fixed);
-}
-
-function curtain(parent, center, width, top, bottom, z, inward) {
-  const textile = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 1,
-    side: THREE.DoubleSide,
-  });
-  const folds = Math.round(width / .112);
-  const columns = folds * 8;
-  const rows = 14;
-  const color = new THREE.Color(0x918673);
-  const points = [];
-  const colors = [];
-  const triangles = [];
-
-  for (let row = 0; row <= rows; row++) {
-    const v = row / rows;
-    for (let col = 0; col <= columns; col++) {
-      const u = col / columns;
-      const phase = 2 * Math.PI * folds * u + .16 * Math.sin(17 * u + 5 * v);
-      const pleat = Math.cos(phase);
-      const unfold = 1 - .47 * Math.pow(v, 10);
-      const x = center + width * (u - .5) * (.995 + .005 * Math.sin(Math.PI * v));
-      const y = bottom + v * (top - bottom) + .012 * (1 - v) ** 5 * Math.sin(phase);
-      const depth = .075 + .031 * unfold * pleat + .007 * Math.sin(7 * u + v * 2);
-      points.push(x, y, z + inward * depth);
-      const shade = .87 + .13 * (pleat * .5 + .5) + .03 * Math.sin(25 * u);
-      colors.push(color.r * shade, color.g * shade, color.b * shade);
-
-      if (row < rows && col < columns) {
-        const a = row * (columns + 1) + col;
-        const b = a + columns + 1;
-        triangles.push(a, a + 1, b, a + 1, b + 1, b);
-      }
-    }
+    panel.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+    base.add(panel, material, 0xffffff);
   }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setIndex(triangles);
-  geometry.computeVertexNormals();
-  parent.add(new THREE.Mesh(geometry, textile));
-
-  box(parent, [width + .065, .024, .067], [center, top + .004, z + inward * .050], standard(0xa69f90));
+  const timber = oak();
+  finish(timber, -w, w, -d, marbleZ);
+  finish(timber, -w, marbleX, marbleZ, d);
+  finish(marble(), marbleX, w, marbleZ, d);
+  return base.group('floor');
 }
 
-function outlet(parent, x, y, z, angle, accent = false) {
-  const hardware = new THREE.Group();
-  hardware.position.set(x, y, z);
-  hardware.rotation.y = angle;
-  parent.add(hardware);
+function skirting(wall, x, w, depth = 0) {
+  const { matte, satin } = wall.m;
+  wall.box(matte, 0x242526, x, .044, depth + .009, w, .088, .018);
+  wall.box(satin, 0x3b3b3a, x, .088, depth + .008, w, .005, .017);
+  wall.box(matte, 0x121314, x, .007, depth + .018, w, .014, .004);
+}
 
-  box(hardware, [.133, .073, .014], [0, 0, .009], standard(0xdedbd3));
+function sockets(wall, x, accent = false) {
+  const { matte, satin } = wall.m;
+  wall.box(matte, 0xaca99f, x, .235, .005, .126, .074, .01);
+  wall.box(satin, 0xe1dfd5, x, .237, .011, .121, .068, .009);
   if (accent) {
-    box(hardware, [.087, .032, .003], [0, 0, .018], standard(0x8a2e29));
-  } else {
-    const contact = standard(0x5d5c55);
-    box(hardware, [.006, .014, .003], [-.025, .004, .017], contact);
-    box(hardware, [.006, .014, .003], [.025, .004, .017], contact);
-    box(hardware, [.009, .006, .003], [0, -.013, .017], contact);
+    wall.box(satin, 0x90352d, x, .237, .016, .081, .032, .003);
+    return;
+  }
+  for (const pos of [x - .024, x + .024]) {
+    wall.box(matte, 0xc8c5b9, pos, .237, .016, .043, .036, .002);
+    for (const side of [-1, 1]) wall.box(matte, 0x575850, pos + side * .008, .243, .018, .004, .012, .002);
+    wall.box(matte, 0x575850, pos, .227, .018, .007, .004, .002);
   }
 }
 
-function indoorColumn(parent, x, z, angle, width, depth, material, baseboard) {
-  const column = new THREE.Group();
-  column.position.set(x, 0, z);
-  column.rotation.y = angle;
-  parent.add(column);
-  box(column, [width, HEIGHT, depth + .002], [0, HEIGHT / 2, depth / 2], material);
-  box(column, [width + .026, .088, .014], [0, .044, depth + .007], baseboard);
-  for (const end of [-1, 1]) {
-    box(column, [.014, .088, depth], [end * (width / 2 + .007), .044, depth / 2], baseboard);
-  }
-}
-
-function endWall(group, inward, openings, wall, trim) {
-  const z = -inward * DEPTH / 2;
-  function segment(left, right, bottom, top) {
-    const x = (left + right) / 2;
-    box(group, [right - left, top - bottom, THICKNESS], [x, (bottom + top) / 2, z - inward * THICKNESS / 2], wall);
-    if (bottom === 0) {
-      box(group, [right - left, .088, .017], [x, .044, z + inward * .009], trim);
+function doors(wall, { x, width, top }) {
+  const { chrome, satin, matte } = wall.m;
+  const w = width / 2;
+  wall.box(matte, 0x383833, x, top / 2, -.087, width, top, .016);
+  wall.box(chrome, 0xb6b3a8, x, .004, -.048, width, .008, .21);
+  wall.box(chrome, 0x918e85, x, top - .011, -.046, width + .026, .036, .16);
+  for (const sign of [-1, 1]) {
+    const edge = x + sign * (w - .014);
+    wall.box(chrome, 0x88877f, edge, top / 2, -.046, .035, top - .014, .16);
+    wall.box(chrome, 0xbbb7a9, x + sign * (w / 2 - .015), top / 2 - .009, -.014,
+      w - .043, top - .053, .054);
+    wall.box(chrome, 0xd7d2c4, x + sign * .008, top / 2 - .009, .014, .006, top - .053, .005);
+    for (const y of [.24, 1.03, 1.87]) {
+      wall.add(new THREE.CylinderGeometry(.008, .008, .083, 8), chrome, 0xbcb7ad,
+        edge - sign * .021, y, .024);
     }
   }
-
-  let start = -WIDTH / 2;
-  for (const { x, width, bottom, top } of openings) {
-    const left = x - width / 2;
-    const right = x + width / 2;
-    segment(start, left, 0, HEIGHT);
-    if (bottom > 0) segment(left, right, 0, bottom);
-    segment(left, right, top, HEIGHT);
-    start = right;
+  const handle = x - .062;
+  wall.box(chrome, 0x74716b, handle, .99, .024, .041, .195, .02);
+  for (const y of [.944, 1.031]) {
+    wall.add(new THREE.CylinderGeometry(.017, .017, .039, 14).rotateX(Math.PI / 2),
+      chrome, 0xb4b2a6, handle, y, .049);
   }
-  segment(start, WIDTH / 2, 0, HEIGHT);
+  wall.box(satin, 0x353232, handle - .058, 1.031, .074, .13, .021, .022);
 }
 
-function addWindow(group, { x, width, bottom, top }, inward, frame, glass) {
-  const z = -inward * (DEPTH / 2 + THICKNESS * .45);
-  const height = top - bottom;
-  const middle = (top + bottom) / 2;
-  const rail = .035;
-  box(group, [width - rail, height - rail, .012], [x, middle, z], glass);
-  for (const y of [bottom + rail / 2, top - rail / 2]) {
-    box(group, [width, rail, .065], [x, y, z], frame);
+function windowAndDrapes(wall, {x, width, bottom, top}) {
+  const { chrome, matte, fabric, satin } = wall.m;
+  const h = top - bottom;
+  wall.box(satin, 0xbbd2d3, x, bottom + h / 2, -.091, width, h, .015);
+  for (const edge of [x - width / 2 + .015, x, x + width / 2 - .015]) {
+    wall.box(chrome, 0xb3b5af, edge, bottom + h / 2, -.078, .032, h, .07);
   }
-  for (const line of [x - (width - rail) / 2, x, x + (width - rail) / 2]) {
-    box(group, [rail, height - 2 * rail, .056], [line, middle, z], frame);
+  for (const y of [bottom, top]) wall.box(chrome, 0xacaea9, x, y, -.078, width, .049, .076);
+  wall.box(matte, 0xeeeae3, x, bottom - .008, -.046, width + .044, .021, .163);
+
+  const header = top + (width > 2 ? .11 : .09);
+  const length = header - (width > 2 ? .79 : .80);
+  wall.box(chrome, 0x8a8479, x, header + .005, .076, width + .07, .019, .027);
+  for (const sign of [-1, 1]) {
+    wall.box(chrome, 0x8a8479, x + sign * (width / 2 - .014), header + .004, .04, .02, .022, .08);
   }
-}
 
-function doorway(group) {
-  const { x, width, top } = ENTRY_DOOR;
-  const z = -DEPTH / 2;
-  const wallCenterZ = z - THICKNESS / 2;
-
-  const frame = standard(0x65665c, .58, .18);
-  for (const side of [-1, 1]) {
-    box(group, [.033, top, .166], [x + side * (width / 2 - .015), top / 2, wallCenterZ], frame);
-  }
-  box(group, [width, .032, .166], [x, top - .016, wallCenterZ], frame);
-  box(group, [width - .05, .026, .26], [x, -.009, z - .063], standard(0x94948a, .84));
-
-  const leafWidth = width / 2 - .046;
-  const leafHeight = top - .061;
-  const leaf = standard(0x888c83, .6, .14);
-  const handle = standard(0x88857c, .31, .55);
-  for (const side of [-1, 1]) {
-    const hinge = new THREE.Group();
-    hinge.position.set(x + side * (width / 2 - .041), 0, z + .013);
-    group.add(hinge);
-    box(hinge, [leafWidth, leafHeight, .046], [-side * leafWidth / 2, leafHeight / 2 + .016, 0], leaf);
-    for (const facing of [-1, 1]) {
-      box(hinge, [.044, .145, .016], [-side * (leafWidth - .080), .985, facing * .025], frame);
-      box(hinge, [.115, .022, .043], [-side * (leafWidth - .104), .996, facing * .049], handle);
+  // Separate drawn leaves: pleats are pinched at the tape and relax towards
+  // the hem. Include extra rows on each seam to keep the silhouette soft.
+  const folds = Math.round(width / .255), cols = 9 * folds;
+  const rows = [0, .017, .034, .044, .052, .062, .085, .12, .19, .31, .47, .64, .78, .90, .928, .932, .94, .99, 1];
+  for (const sign of [-1, 1]) {
+    const leaf = new THREE.PlaneGeometry(1, 1, cols, rows.length - 1);
+    const { position, uv } = leaf.attributes;
+    const color = [];
+    for (const [j, v] of rows.entries()) {
+      for (let i = 0; i <= cols; i++) {
+        const u = i / cols;
+        const phase = u * folds * TAU + .56 * Math.sin(u * 13 + sign * v * 2) + .29 * Math.cos(u * 22 - v) + sign * .18;
+        const curtain = Math.cos(phase);
+        const gather = Math.exp(-((v - .056) ** 2) / .0017);
+        const breadth = width / 2 + .019;
+        const billow = .014 * Math.sin(8 * u + 3 * v + sign) + .004 * Math.cos(29 * u - 6 * v);
+        const sx = x + sign * breadth / 2 + (u - .5) * breadth
+          + .006 * Math.sin(phase) * (1.35 - v) + .009 * Math.sin(v * 4) - sign * .008;
+        const sy = header - v * length + (.004 * Math.sin(phase) + billow * .45) * v ** 4;
+        const sz = .102 + sign * .006 + .036 * curtain * (1 - .64 * gather) + billow
+          + .009 * gather * Math.cos(phase * 2) + .006 * Math.sin(phase * 2 + .36);
+        const seam = (v === .932 || v === .052) ? .82 : 1;
+        const ao = (.81 + .18 * curtain) * (1 - .23 * Math.exp(-v * 21)) * seam;
+        color.push(ao, ao, ao);
+        const index = j * (cols + 1) + i;
+        position.setXYZ(index, sx, sy, sz);
+        uv.setXY(index, u * breadth, v * length);
+      }
     }
+    leaf.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+    leaf.computeVertexNormals();
+    wall.add(leaf, fabric, 0x9d9786);
   }
 }
 
-function airConditioner(group, x) {
-  const unit = new THREE.Group();
-  unit.position.set(x, 2.51, DEPTH / 2);
-  unit.rotation.y = Math.PI;
-  group.add(unit);
+function airConditioner(wall, x) {
+  const { satin, matte, glow } = wall.m;
+  // Side profile of the indoor split unit, swept across the wall.
+  const profile = new THREE.Shape();
+  profile.moveTo(-.016, -.116);
+  profile.lineTo(-.016, .134);
+  profile.lineTo(-.125, .134);
+  profile.quadraticCurveTo(-.208, .134, -.211, .066);
+  profile.lineTo(-.216, -.036);
+  profile.quadraticCurveTo(-.211, -.115, -.126, -.133);
+  profile.lineTo(-.035, -.133);
+  profile.closePath();
+  const body = new THREE.ExtrudeGeometry(profile, {
+    depth: 1.075, curveSegments: 12, bevelSegments: 2, bevelSize: .009, bevelThickness: .009,
+  }).rotateY(Math.PI / 2);
+  wall.add(body, satin, 0xe4e9ef, x - .5375, 2.51, 0);
+  wall.box(matte, 0x868680, x, 2.605, .215, 1.033, .009, .009);
+  wall.box(matte, 0x282b29, x, 2.438, .203, 1.004, .046, .027);
+  for (let v = -8; v <= 8; ++v) {
+    wall.box(matte, 0x525454, x + v * .055, 2.439, .217, .003, .043, .004);
+  }
+  wall.add(new THREE.BoxGeometry(1.014, .01, .066).rotateX(.36), satin, 0xe0dfd7, x, 2.415, .207);
+  wall.box(satin, 0x96958f, x - .437, 2.509, .227, .076, .014, .003);
+  wall.box(glow, 0x8fe6b6, x + .427, 2.495, .227, .012, .006, .003);
+}
 
-  const plastic = standard(0xf2f0e7, .57);
-  const edge = standard(0xc3c2b7, .68);
-  const dark = standard(0x575b56, .8);
-  const width = 1.09;
-  const height = .274;
-  const radius = .034;
+// Wall-local coordinates use +z towards the room, x running left to right
+// as seen by a visitor facing the wall. The rear and west walls reverse x.
+function buildWall(materials, name, span, {
+  openings = [], column, ac = [], outlets = [], isSide = false,
+}) {
+  const wall = new Section(materials);
+  const { matte, satin, fabric } = wall.m;
+  const paint = plaster(span, HEIGHT, openings, column, ac, isSide ? LAMP_ROWS : LAMP_COLUMNS);
+  const edge = span / 2 + (isSide ? WALL : 0);
+  // Cut openings out of one extrusion. Shared cross sections between boxes
+  // leave hairline cracks above doorways under multisample antialiasing.
   const outline = new THREE.Shape();
-  const l = -width / 2;
-  const r = width / 2;
-  const b = -height / 2;
-  const t = height / 2;
-  outline.moveTo(l + radius, b);
-  outline.lineTo(r - radius, b);
-  outline.quadraticCurveTo(r, b, r, b + radius);
-  outline.lineTo(r, t - radius);
-  outline.quadraticCurveTo(r, t, r - radius, t);
-  outline.lineTo(l + radius, t);
-  outline.quadraticCurveTo(l, t, l, t - radius);
-  outline.lineTo(l, b + radius);
-  outline.quadraticCurveTo(l, b, l + radius, b);
-  const cover = new THREE.Mesh(new THREE.ExtrudeGeometry(outline, {
-    depth: .135, bevelEnabled: true, bevelSegments: 3, bevelSize: .014, bevelThickness: .014, curveSegments: 4,
-  }), plastic);
-  cover.position.z = .02;
-  unit.add(cover);
-  box(unit, [1.035, .037, .010], [0, -.077, .171], dark);
-  box(unit, [1.027, .019, .014], [0, -.082, .175], edge);
-  box(unit, [.049, .018, .004], [.422, -.020, .171], edge);
-  box(unit, [.012, .007, .005], [.422, -.02, .175], standard(0x749582));
-}
-
-function roofPanelTexture() {
-  return canvasTexture(256, 256, (ctx, width, height) => {
-    const random = seededRandom(7819);
-    ctx.fillStyle = '#eae7df';
-    ctx.fillRect(0, 0, width, height);
-    for (let dot = 0; dot < 6600; dot++) {
-      const alpha = .025 + random() * .13;
-      ctx.fillStyle = 'rgba(117,106,91,' + alpha + ')';
-      ctx.fillRect(random() * width, random() * height, .7 + random(), .4 + random() * .7);
-    }
-  });
-}
-
-function gridRails(group, rail) {
-  function railsAt(length) {
-    const count = Math.floor(length / .6);
-    const inner = Array.from({ length: count + 1 }, (_, index) => (index - count / 2) * .6);
-    return [-length / 2, ...inner, length / 2];
-  }
-  const xLines = railsAt(WIDTH);
-  const zLines = railsAt(DEPTH);
-  const strips = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .013, 1), rail, xLines.length + zLines.length);
-  const dummy = new THREE.Object3D();
-  let index = 0;
-  for (const x of xLines) {
-    dummy.position.set(x, HEIGHT - .004, 0);
-    dummy.scale.set(.022, 1, DEPTH);
-    dummy.updateMatrix();
-    strips.setMatrixAt(index++, dummy.matrix);
-  }
-  for (const z of zLines) {
-    dummy.position.set(0, HEIGHT - .004, z);
-    dummy.scale.set(WIDTH, 1, .022);
-    dummy.updateMatrix();
-    strips.setMatrixAt(index++, dummy.matrix);
-  }
-  group.add(strips);
-}
-
-function lightFixtureTexture() {
-  return canvasTexture(192, 192, (ctx, width, height) => {
-    ctx.fillStyle = '#b4bbb7';
-    ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = '#e2e7e2';
-    ctx.fillRect(5, 5, width - 10, height - 10);
-    for (let row = 0; row < 4; row++) {
-      const y = 13 + row * 43;
-      const tint = ctx.createLinearGradient(0, y, 0, y + 36);
-      tint.addColorStop(0, '#a3b0ad');
-      tint.addColorStop(.28, '#e0e9e7');
-      tint.addColorStop(.46, '#fcfffd');
-      tint.addColorStop(.72, '#f8fffd');
-      tint.addColorStop(1, '#b6c2bc');
-      ctx.fillStyle = tint;
-      ctx.fillRect(10, y, width - 20, 36);
-    }
-    ctx.fillStyle = 'rgba(137,155,149,.63)';
-    for (let x = 21; x < width - 10; x += 25) ctx.fillRect(x, 8, 2, height - 16);
-  });
-}
-
-function addCeilingFan(roof, x, z, yaw, materials) {
-  const fan = new THREE.Group();
-  roof.add(fan);
-  fan.position.set(x, 0, z);
-  fan.rotation.y = yaw;
-
-  function round(top, bottom, height, y, material) {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, height, 20), material);
-    mesh.position.y = y;
-    fan.add(mesh);
-  }
-
-  const { brass, blade, chain } = materials;
-  round(.093, .065, .054, 2.885, brass);
-  round(.014, .014, .19, 2.767, brass);
-  round(.053, .122, .075, 2.650, brass);
-  round(.129, .129, .071, 2.583, brass);
-  round(.122, .067, .060, 2.519, brass);
-  round(.044, .027, .039, 2.475, brass);
-
-  const shape = new THREE.Shape();
-  shape.moveTo(.105, -.037);
-  shape.lineTo(.30, -.071);
-  shape.lineTo(.625, -.077);
-  shape.quadraticCurveTo(.727, -.067, .733, .01);
-  shape.quadraticCurveTo(.722, .086, .616, .089);
-  shape.lineTo(.278, .057);
-  shape.lineTo(.105, .033);
-  shape.closePath();
-  const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth: .015, bevelEnabled: true, bevelSegments: 1, bevelSize: .005, bevelThickness: .004, curveSegments: 5,
-  });
-  geometry.rotateX(-Math.PI / 2);
-  for (let bladeIndex = 0; bladeIndex < 4; bladeIndex++) {
-    const arm = new THREE.Mesh(geometry, blade);
-    arm.rotation.y = bladeIndex * Math.PI / 2;
-    arm.position.y = 2.562;
-    fan.add(arm);
-  }
-  const pull = new THREE.Mesh(new THREE.CylinderGeometry(.0018, .0018, .47, 8), chain);
-  pull.position.set(.031, 2.229, .025);
-  fan.add(pull);
-  const tab = new THREE.Mesh(new THREE.SphereGeometry(.011, 8, 6), brass);
-  tab.scale.y = 1.7;
-  tab.position.set(.031, 1.99, .025);
-  fan.add(tab);
-}
-
-function ceiling(roof) {
-  const tileTexture = roofPanelTexture();
-  tileTexture.wrapS = tileTexture.wrapT = THREE.RepeatWrapping;
-  tileTexture.repeat.set(WIDTH / .6, DEPTH / .6);
-  const tileMaterial = new THREE.MeshStandardMaterial({
-    map: tileTexture, roughness: .98, emissive: 0xe7e8e4, emissiveIntensity: .14,
-  });
-  const tiledSoffit = new THREE.Mesh(new THREE.PlaneGeometry(WIDTH, DEPTH), tileMaterial);
-  tiledSoffit.position.y = HEIGHT;
-  tiledSoffit.rotation.x = Math.PI / 2;
-  roof.add(tiledSoffit);
-  box(roof, [WIDTH + 2 * THICKNESS, .085, DEPTH + 2 * THICKNESS], [0, HEIGHT + .052, 0], standard(0xd0cec5));
-  gridRails(roof, standard(0xd4d2ca, .93));
-
-  const fixtureFrame = standard(0xaab1aa, .51, .12);
-  const fixtureTexture = lightFixtureTexture();
-  const fixtureFace = new THREE.MeshStandardMaterial({
-    map: fixtureTexture, emissiveMap: fixtureTexture, emissive: 0xc8dddd, emissiveIntensity: .38, roughness: .69,
-  });
-  const fixtureGeometry = new THREE.PlaneGeometry(.546, .546);
-  fixtureGeometry.rotateX(Math.PI / 2);
-  for (const x of [-1.8, 1.8]) {
-    for (const z of [-3.6, -1.8, 0, 1.8, 3.6]) {
-      box(roof, [.568, .019, .568], [x, HEIGHT - .018, z], fixtureFrame);
-      const face = new THREE.Mesh(fixtureGeometry, fixtureFace);
-      face.position.set(x, HEIGHT - .028, z);
-      roof.add(face);
+  let start = -edge;
+  outline.moveTo(-edge, 0);
+  for (const opening of openings) {
+    const { x, width, bottom, top } = opening;
+    const a = x - width / 2, b = x + width / 2;
+    if (bottom > 0) {
+      // A 1 mm rebate, hidden by the frame, keeps the two sill cuts from
+      // being collinear. Otherwise triangulation can leave a crack between them.
+      const reveal = new THREE.Path();
+      const inset = x < 0 ? .001 : 0;
+      reveal.moveTo(a, bottom + inset);
+      reveal.lineTo(a, top - inset);
+      reveal.lineTo(b, top - inset);
+      reveal.lineTo(b, bottom + inset);
+      reveal.closePath();
+      outline.holes.push(reveal);
+      windowAndDrapes(wall, opening);
+    } else {
+      outline.lineTo(a, 0);
+      outline.lineTo(a, top);
+      outline.lineTo(b, top);
+      outline.lineTo(b, 0);
+      skirting(wall, (start + a) / 2, a - start);
+      start = b;
+      doors(wall, opening);
     }
   }
+  outline.lineTo(edge, 0);
+  outline.lineTo(edge, HEIGHT);
+  outline.lineTo(-edge, HEIGHT);
+  outline.closePath();
+  const panel = new THREE.ExtrudeGeometry(outline, { depth: WALL, bevelEnabled: false });
+  const { position, uv } = panel.attributes;
+  for (let i = 0; i < position.count; i++) {
+    uv.setXY(i, position.getX(i) / span + .5, position.getY(i) / HEIGHT);
+  }
+  wall.add(panel, paint, 0xffffff, 0, 0, -WALL);
+  const lower = Math.max(-span / 2, start);
+  skirting(wall, (lower + span / 2) / 2, span / 2 - lower);
+  if (column) {
+    const {x, w, depth} = column;
+    const pillar = new THREE.BoxGeometry(w, HEIGHT, depth, 1, 6, 1);
+    const tones = [];
+    const coords = pillar.attributes.position;
+    for (let i = 0; i < coords.count; i++) {
+      const t = coords.getY(i) / HEIGHT;
+      const ao = 1 - .28 * (2 * t) ** 4 - .13 * (.5 - coords.getZ(i) / depth);
+      tones.push(ao, ao, ao);
+    }
+    pillar.setAttribute('color', new THREE.Float32BufferAttribute(tones, 3));
+    wall.add(pillar, matte, 0xe6e9eb, x, HEIGHT / 2, depth / 2);
+    skirting(wall, x, w + .029, depth);
+    for (const sign of [-1, 1]) {
+      wall.box(matte, 0x242526, x + sign * (w / 2 + .007), .045, depth / 2, .014, .09, depth);
+    }
+  }
+  if (name === 'west') {
+    const start = column.x - column.w / 2;
+    const run = start + span / 2, x = start - run / 2;
+    wall.box(fabric, 0xa8a49d, x, .592, .014, run, 1.008, .028);
+    wall.box(matte, 0x746d65, x, 1.089, .019, run, .015, .039);
+    wall.box(satin, 0x918b82, x, 1.112, .021, run, .035, .042);
+  }
+  for (const x of ac) airConditioner(wall, x);
+  for (const [x, accent] of outlets) sockets(wall, x, accent);
+  return wall;
+}
 
-  const finish = {
-    brass: standard(0x8c7144, .42, .52),
-    blade: standard(0x836044, .66),
-    chain: standard(0x5b5549, .5, .24),
-  };
-  addCeilingFan(roof, -.23, -3.17, .28, finish);
-  addCeilingFan(roof, -.23, 0, .70, finish);
-  addCeilingFan(roof, -.23, 3.17, .51, finish);
+function troffer(roof, x, z) {
+  const { chrome, glow, matte } = roof.m;
+  // The diffuser sits above the baffles. The parallax remains visible when
+  // looking down the length of the room.
+  roof.box(glow, 0xdfeef5, x, HEIGHT + .046, z, .574, .006, .574);
+  for (const sign of [-1, 1]) {
+    roof.box(matte, 0xb3b6b4, x + sign * .282, HEIGHT + .022, z, .014, .052, .575);
+    roof.box(matte, 0xb3b6b4, x, HEIGHT + .022, z + sign * .282, .555, .052, .014);
+  }
+  for (let i = -1; i <= 1; i++) {
+    roof.box(glow, 0xffffff, x, HEIGHT + .019, z + i * .178, .55, .019, .124);
+  }
+  for (let i = -2; i <= 2; i++) {
+    roof.box(chrome, 0xd7dedd, x + i * .093, HEIGHT + .009, z, .006, .027, .552);
+  }
+  for (const sign of [-1, 1]) {
+    roof.box(chrome, 0xdde5e5, x, HEIGHT + .008, z + sign * .09, .554, .027, .011);
+  }
+}
+
+function brassFan(roof, z, yaw) {
+  const x = -.23;
+  const { chrome, satin, matte } = roof.m;
+  const brass = 0xc4a675;
+  const turn = path => roof.add(new THREE.LatheGeometry(
+    path.map(([r, drop]) => new THREE.Vector2(r, -drop)), 24,
+  ), chrome, brass, x, HEIGHT, z);
+  // Turned canopy and motor cap, profiles listed from bottom to top.
+  turn([[0, .052], [.049, .052], [.062, .043], [.064, .029], [.084, .019],
+    [.086, .01], [.082, .001]]);
+  turn([[0, .456], [.039, .447], [.044, .438], [.042, .408], [.058, .397], [.058, .386],
+    [.093, .38], [.126, .361], [.133, .35], [.13, .34], [.128, .303], [.139, .298],
+    [.138, .284], [.126, .266], [.096, .251], [.037, .247], [.029, .23], [0, .23]]);
+  roof.add(new THREE.CylinderGeometry(.012, .012, .21, 12), chrome, 0x765d3b, x, HEIGHT - .143, z);
+  roof.add(new THREE.CylinderGeometry(.131, .131, .017, 24), matte, 0x554732, x, HEIGHT - .327, z);
+  const paddle = new THREE.Shape();
+  paddle.moveTo(.181, -.042);
+  paddle.quadraticCurveTo(.267, -.067, .594, -.072);
+  paddle.bezierCurveTo(.723, -.072, .728, .078, .594, .078);
+  paddle.lineTo(.268, .062);
+  paddle.lineTo(.181, .041);
+  paddle.closePath();
+  const wood = new THREE.ExtrudeGeometry(paddle, { depth: .01, bevelEnabled: false, curveSegments: 7 });
+  wood.rotateX(-Math.PI / 2).rotateX(.19);
+  const mount = new THREE.BoxGeometry(.14, .014, .044).translate(.169, .002, 0).rotateX(.19);
+  for (let i = 0; i < 5; i++) {
+    const angle = yaw + i * TAU / 5;
+    roof.add(wood.clone().rotateY(angle), satin, 0x826148, x, HEIGHT - .338, z);
+    roof.add(mount.clone().rotateY(angle), chrome, brass, x, HEIGHT - .338, z);
+  }
+  roof.add(new THREE.CylinderGeometry(.0018, .0018, .469, 6), chrome, 0x8c7040, x, 2.23, z);
+  roof.add(new THREE.SphereGeometry(.011, 8, 6).scale(1, 1.7, 1), chrome, brass, x, 1.99, z);
+}
+
+function ceiling(materials) {
+  const roof = new Section(materials);
+  const tile = acousticTile();
+  const { matte } = materials;
+  roof.box(matte, 0xe0e0d8, 0, HEIGHT + .091, 0, WIDTH + 2 * WALL, .071, DEPTH + 2 * WALL);
+  const clip = (value, span) => Math.max(-span / 2, Math.min(span / 2, value));
+  for (let i = -6; i <= 6; i++) {
+    const left = clip(i * .6 - .3, WIDTH), right = clip(i * .6 + .3, WIDTH);
+    for (let j = -9; j <= 9; j++) {
+      const front = clip(j * .6 - .3, DEPTH), back = clip(j * .6 + .3, DEPTH);
+      const x = (left + right) / 2, z = (front + back) / 2;
+      if ((Math.abs(i) === 3 && j % 3 === 0 && Math.abs(j) <= 6) || (i === 0 && Math.abs(j) === 3)) {
+        troffer(roof, x, z);
+      } else {
+        const panel = new THREE.PlaneGeometry(right - left, back - front).rotateX(Math.PI / 2);
+        const edge = Math.abs(i) === 6 || Math.abs(j) === 9;
+        roof.add(panel, tile, edge ? 0xe6e6e5 : 0xffffff, x, HEIGHT, z);
+      }
+    }
+    if (i < 6) roof.box(matte, 0x9ba2a8, right, HEIGHT - .005, 0, .023, .011, DEPTH);
+  }
+  for (let i = -9; i < 9; i++) {
+    roof.box(matte, 0xa5abb0, 0, HEIGHT - .004, i * .6 + .3, WIDTH, .01, .023);
+  }
+  for (const sign of [-1, 1]) {
+    roof.box(matte, 0x929692, sign * (WIDTH / 2 - .016), HEIGHT - .011, 0, .032, .015, DEPTH);
+    roof.box(matte, 0x7c7d77, 0, HEIGHT - .011, sign * (DEPTH / 2 - .016), WIDTH, .015, .032);
+  }
+  brassFan(roof, -3.17, .28);
+  brassFan(roof, 0, .70);
+  brassFan(roof, 3.17, .51);
+  return roof.group('ceiling');
 }
 
 export function buildArchitecture() {
-  const fixed = new THREE.Group();
-  const roof = new THREE.Group();
-  const walls = {
-    east: new THREE.Group(),
-    west: new THREE.Group(),
-    entry: new THREE.Group(),
-    rear: new THREE.Group(),
+  const m = palette();
+  const entry = buildWall(m, 'entry', WIDTH, {
+    openings: [
+      { x: -2.155, width: 1.70, bottom: 0, top: 2.12 },
+      { x: 1.06, width: 2.38, bottom: .91, top: 2.50 },
+    ],
+    outlets: [[-1.13, true], [-.93], [.96], [1.21]],
+  });
+  const rear = buildWall(m, 'rear', WIDTH, {
+    openings: [
+      { x: -2.54, width: 1.36, bottom: .93, top: 2.27 },
+      { x: 2.47, width: 1.36, bottom: .93, top: 2.27 },
+    ],
+    column: { x: -.038, w: .33, depth: .32 },
+    ac: [-1.05, .94],
+    outlets: [[1.60], [1.39], [-1.85], [-2.06]],
+  });
+  const east = buildWall(m, 'east', DEPTH, {
+    isSide: true, column: { x: -.03, w: .33, depth: .052 },
+    outlets: [[.94, true], [1.15]],
+  });
+  const west = buildWall(m, 'west', DEPTH, {
+    isSide: true, column: { x: -.90, w: .34, depth: .235 },
+  });
+  return {
+    fixed: floor(m),
+    roof: ceiling(m),
+    walls: {
+      east: east.group('east', WIDTH / 2, 0, -Math.PI / 2),
+      west: west.group('west', -WIDTH / 2, 0, Math.PI / 2),
+      entry: entry.group('entry', 0, -DEPTH / 2, 0),
+      rear: rear.group('rear', 0, DEPTH / 2, Math.PI),
+    },
   };
-  const plaster = standard(0xedede7);
-  const trim = standard(0x252726, .75);
-
-  floor(fixed);
-  ceiling(roof);
-
-  box(walls.east, [THICKNESS, HEIGHT, DEPTH + 2 * THICKNESS], [(WIDTH + THICKNESS) / 2, HEIGHT / 2, 0], plaster);
-  box(walls.west, [THICKNESS, HEIGHT, DEPTH + 2 * THICKNESS], [-(WIDTH + THICKNESS) / 2, HEIGHT / 2, 0], plaster);
-  box(walls.east, [.017, .088, DEPTH], [WIDTH / 2 - .009, .044, 0], trim);
-  box(walls.west, [.017, .088, DEPTH], [-WIDTH / 2 + .009, .044, 0], trim);
-
-  // The gray lower wall on the bed side stops at the projecting column near the cabinet.
-  const cladStart = BED_WALL_COLUMN.z + BED_WALL_COLUMN.width / 2;
-  const cladEnd = DEPTH / 2, cladLength = cladEnd - cladStart;
-  box(walls.west, [.026, 1.025, cladLength], [-WIDTH / 2 + .014, .599, (cladStart + cladEnd) / 2], standard(0x938d84, .95));
-  box(walls.west, [.033, .038, cladLength], [-WIDTH / 2 + .017, 1.112, (cladStart + cladEnd) / 2], standard(0x817c72));
-
-  endWall(walls.entry, 1, [ENTRY_DOOR, ENTRY_WINDOW], plaster, trim);
-  endWall(walls.rear, -1, REAR_WINDOWS, plaster, trim);
-  doorway(walls.entry);
-
-  const windowFrame = standard(0xb0b3aa, .58, .24);
-  const glazing = standard(0xc4d1cc, .38);
-  addWindow(walls.entry, ENTRY_WINDOW, 1, windowFrame, glazing);
-  for (const opening of REAR_WINDOWS) {
-    addWindow(walls.rear, opening, -1, windowFrame, glazing);
-    curtain(walls.rear, opening.x, opening.width, 2.36, .80, DEPTH / 2, -1);
-  }
-  curtain(walls.entry, ENTRY_WINDOW.x, ENTRY_WINDOW.width, 2.61, .79, -DEPTH / 2, 1);
-
-  indoorColumn(walls.east, WIDTH / 2, -.03, -Math.PI / 2, .33, .052, plaster, trim);
-  indoorColumn(walls.west, -WIDTH / 2, BED_WALL_COLUMN.z, Math.PI / 2,
-    BED_WALL_COLUMN.width, BED_WALL_COLUMN.depth, plaster, trim);
-  indoorColumn(walls.rear, .038, DEPTH / 2, Math.PI, .33, .32, plaster, trim);
-  for (const x of [-.94, 1.05]) airConditioner(walls.rear, x);
-
-  outlet(walls.entry, -1.13, .237, -DEPTH / 2, 0, true);
-  outlet(walls.entry, -.93, .237, -DEPTH / 2, 0);
-  outlet(walls.entry, .96, .237, -DEPTH / 2, 0);
-  outlet(walls.entry, 1.21, .237, -DEPTH / 2, 0);
-  for (const x of [-1.60, -1.39, 1.85, 2.06]) {
-    outlet(walls.rear, x, .237, DEPTH / 2, Math.PI);
-  }
-  outlet(walls.east, WIDTH / 2, .24, .94, -Math.PI / 2, true);
-  outlet(walls.east, WIDTH / 2, .24, 1.15, -Math.PI / 2);
-
-  return { fixed, roof, walls };
 }

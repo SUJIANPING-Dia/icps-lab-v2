@@ -4,6 +4,7 @@ import { buildFurniture } from './furniture.js';
 import { createPlacement } from './placement.js';
 import { createExhibitTour } from './exhibit-tour.js';
 import { createExhibitDisplays } from './exhibit-displays.js';
+import { createStudio } from './studio.js';
 
 const english = document.getElementById('space-viewer').dataset.lang === 'en';
 const copy = english ? {
@@ -26,11 +27,11 @@ const copy = english ? {
   modelLabel: 'Interactive 3D room model',
   placementLabel: 'Top view with draggable furniture',
   topLabel: 'Interactive top view of the room',
-  orbitPointer: 'Drag to rotate. Click the model to use the arrow keys or scroll to zoom.',
+  orbitPointer: 'Drag to rotate. Scroll to zoom.',
   orbitTouch: 'Drag with one finger to rotate. Pinch to zoom.',
-  indoorPointer: 'Drag to look around. Click the model to use the arrow keys or scroll to adjust the view.',
-  indoorTouch: 'Drag with one finger to look around. Pinch to adjust the view.',
-  topPointer: 'Drag to pan. Click the model to use the arrow keys or scroll to zoom.',
+  indoorPointer: 'Drag to look around · Click the floor to move · Select an exhibit',
+  indoorTouch: 'Tap the floor to move',
+  topPointer: 'Drag to pan · Select a station',
   topTouch: 'Drag with one finger to pan. Pinch to zoom.',
   editPointer: 'Drag furniture to move it, or drag an empty area to pan. Use the arrow keys for small adjustments.',
   editTouch: 'Drag furniture to move it, or drag an empty area to pan. Pinch to zoom.',
@@ -69,11 +70,11 @@ const copy = english ? {
   modelLabel: '可旋轉的房間 3D 模型',
   placementLabel: '可拖曳家具的俯視配置',
   topLabel: '可平移的房間俯視圖',
-  orbitPointer: '拖曳旋轉。點選模型後可用方向鍵操作，或用滾輪縮放。',
+  orbitPointer: '拖曳旋轉 · 滾輪縮放',
   orbitTouch: '單指拖曳旋轉，雙指縮放。',
-  indoorPointer: '拖曳轉頭。點選模型後可用方向鍵操作，或用滾輪調整視野。',
-  indoorTouch: '單指拖曳轉頭，雙指調整視野。',
-  topPointer: '拖曳平移。點選模型後可用方向鍵操作，或用滾輪縮放。',
+  indoorPointer: '拖曳環視 · 點地板移動 · 點作品看介紹',
+  indoorTouch: '拖曳環視 · 點地板移動',
+  topPointer: '拖曳平移 · 點選編號探索作品',
   topTouch: '單指拖曳平移，雙指縮放。',
   editPointer: '拖曳家具可移動，拖曳空地可平移。選取家具後可用方向鍵微調。',
   editTouch: '單指拖曳家具可移動，拖曳空地可平移，雙指可縮放。',
@@ -111,15 +112,8 @@ const draftKey = 'icps-space-3d:draft-v1';
 const stage = document.getElementById('room-stage');
 const canvas = document.getElementById('room-canvas');
 const status = document.getElementById('viewer-status');
-const zoomControls = document.getElementById('zoom-controls');
-const stationControls = document.getElementById('stations');
-const exhibitTour = createExhibitTour(stage, [zoomControls, stationControls]);
-const orbitButton = document.getElementById('orbit-mode');
-const topButton = document.getElementById('top-mode');
-const indoorButton = document.getElementById('indoor-mode');
-const entranceButton = document.getElementById('entrance-station');
-const counterButton = document.getElementById('counter-station');
-const bedsideButton = document.getElementById('bedside-station');
+const hud = document.getElementById('tour-hud');
+const exhibitTour = createExhibitTour(stage);
 const pointerHint = document.getElementById('pointer-hint');
 const touchHint = document.getElementById('touch-hint');
 const layoutUI = {
@@ -175,18 +169,18 @@ function sightline(position, aim) {
     eye,
     yaw: Math.atan2(direction.x, direction.z),
     pitch: Math.asin(direction.y),
-    fov: 65,
+    fov: 51,
   };
 }
 
 const stations = {
-  entrance: sightline([-.16, 1.55, -4.22], [0, 1.12, 2.12]),
+  entrance: sightline([.18, 1.47, -4.03], [-.17, 1.02, 3.12]),
   counter: sightline([1.76, 1.57, -3.05], [1.82, 0.84, 0.89]),
-  bedside: sightline([-.56, 1.57, 2.85], [.03, 1.05, -3.25]),
+  bedside: sightline([-.21, 1.52, 1.02], [-2.18, .94, 2.89]),
 };
 
 const state = {
-  mode: 'orbit',
+  mode: 'indoor',
   station: 'entrance',
   orbit: { ...overview },
   layout: { ...layoutOverview },
@@ -196,8 +190,8 @@ const state = {
 function showStatus(message) {
   status.textContent = message;
   status.hidden = false;
-  zoomControls.hidden = true;
-  exhibitTour?.hide();
+  hud.hidden = true;
+  exhibitTour.hide();
 }
 
 function readBrowserDraft() {
@@ -233,36 +227,12 @@ function frameRoom(aspect, normal) {
   }));
 }
 
-function lightRoom(scene) {
-  scene.add(new THREE.HemisphereLight(0xf5fbff, 0xb2ada2, 1.90));
-
-  const key = new THREE.DirectionalLight(0xfff6ec, 1.63);
-  key.position.set(2.5, 9.2, -5.5);
-  key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.radius = 2.5;
-  Object.assign(key.shadow.camera, { left: -7.2, right: 7.2, top: 7.2, bottom: -7.2, near: 0.5, far: 22 });
-  key.shadow.normalBias = 0.027;
-  key.shadow.bias = -0.00021;
-  scene.add(key, key.target);
-
-  const fill = new THREE.DirectionalLight(0xf0f6ff, 0.62);
-  fill.position.set(-4.3, 5.5, 4.5);
-  scene.add(fill);
-}
-
 function startViewer() {
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
-
   const scene = new THREE.Scene();
+  const inspectionScene = new THREE.Scene();
+  inspectionScene.userData.showcase = true;
+  const studio = createStudio(canvas, scene, inspectionScene);
+  const { renderer } = studio;
   const camera = new THREE.PerspectiveCamera(overview.fov, 1, 0.045, 100);
   const layoutCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.045, 50);
   layoutCamera.up.set(0, 0, 1);
@@ -273,23 +243,12 @@ function startViewer() {
   const originalLayout = placement.serialize();
   const layoutItems = new Map(placement.items.map((item) => [item.id, item]));
   const displays = createExhibitDisplays(scene, stage, layoutItems);
-  const inspectionScene = new THREE.Scene();
-  inspectionScene.add(new THREE.HemisphereLight(0xf4f9ff, 0xc0b9ac, 1.95));
-  const softbox = new THREE.DirectionalLight(0xfff5df, 2.2);
-  softbox.position.set(-2, 6, -3);
-  const rim = new THREE.DirectionalLight(0xd5e6ff, 1.15);
-  rim.position.set(4, 3, 5);
-  inspectionScene.add(softbox, rim);
-  const inspectionBar = document.getElementById('equipment-toolbar');
-  const inspectionName = document.getElementById('equipment-name');
-  const inspectionExit = document.getElementById('equipment-exit');
   let inspected = null, returnMode = 'orbit';
   const inspectOrbit = { azimuth: 0, polar: 1.21, zoom: 1 };
   const counter = layoutItems.get('counter').object;
   const counterStart = { position: counter.position.clone(), yaw: counter.rotation.y };
   const overlayContext = layoutUI.overlay.getContext('2d');
   for (const { id, label } of placement.items) layoutUI.item.add(new Option(label, id));
-  lightRoom(scene);
 
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(45, 45),
@@ -328,7 +287,11 @@ function startViewer() {
   const offset = new THREE.Vector3();
 
   function layoutHalfHeight(aspect) {
-    const fit = Math.max(room.halfDepth + 0.72, (room.halfWidth + 0.54) / aspect);
+    // Reserve the toolbar and catalogue row on narrow displays. The far bed
+    // pin must stay below the reset button, including on a short phone.
+    const margin = width < 660 ? 65 : 0;
+    const depth = room.halfDepth * height / Math.max(1, height - 2 * margin);
+    const fit = Math.max(room.halfDepth + .72, depth, (room.halfWidth + .54) / aspect);
     return fit * state.layout.zoom;
   }
 
@@ -392,6 +355,34 @@ function startViewer() {
     return pose;
   }
 
+  // Project taps onto the visible floor. Sweep the visitor's footprint along
+  // the path so a tap behind a partition cannot move through furniture.
+  let walkFrame;
+  function walkTo(target) {
+    const pose = indoorPose(state.station);
+    const start = pose.eye.clone();
+    const delta = target.clone().sub(start).setY(0);
+    const distance = delta.length();
+    const end = start.clone();
+    const steps = Math.ceil(distance / .08);
+    for (let i = 1; i <= steps; i++) {
+      const next = start.clone().addScaledVector(delta, i / steps);
+      if (!placement.isClear(next.x, next.z, .21)) break;
+      end.copy(next);
+    }
+    const length = start.distanceTo(end);
+    if (length < .06) return;
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.min(800, 220 + length * 134);
+    const began = performance.now();
+    function step(now) {
+      const t = duration ? THREE.MathUtils.clamp((now - began) / duration, 0, 1) : 1;
+      pose.eye.lerpVectors(start, end, t * t * (3 - 2 * t));
+      scheduleDraw(t < 1);
+      if (t < 1) walkFrame = requestAnimationFrame(step);
+    }
+    walkFrame = requestAnimationFrame(step);
+  }
+
   function placeCamera() {
     const indoors = state.mode === 'indoor';
     roof.visible = indoors;
@@ -407,7 +398,7 @@ function startViewer() {
       aim.set(horizontal * Math.sin(yaw), Math.sin(view.pitch), horizontal * Math.cos(yaw));
       camera.lookAt(aim.add(camera.position));
       // Portrait screens get a wider vertical frame so the indoor station stays usable.
-      const portraitFactor = Math.sqrt(Math.min(1, camera.aspect));
+      const portraitFactor = Math.sqrt(Math.min(1, Math.max(.39, camera.aspect / 1.63)));
       const vertical = Math.atan(Math.tan(THREE.MathUtils.degToRad(view.fov / 2)) / portraitFactor);
       camera.fov = THREE.MathUtils.radToDeg(2 * vertical);
     } else {
@@ -461,6 +452,9 @@ function startViewer() {
     }
   }
 
+  // Draw a lighter pass during gestures and refine once the view settles.
+  let refineTimer, moving = false;
+
   function draw() {
     framePending = false;
     const nextWidth = stage.clientWidth;
@@ -469,7 +463,7 @@ function startViewer() {
     if (width !== nextWidth || height !== nextHeight) {
       width = nextWidth;
       height = nextHeight;
-      renderer.setSize(width, height, false);
+      studio.resize(width, height);
       layoutUI.overlay.width = canvas.width;
       layoutUI.overlay.height = canvas.height;
       camera.aspect = width / height;
@@ -479,34 +473,46 @@ function startViewer() {
       const normal = orbitNormal(inspectOrbit.azimuth, inspectOrbit.polar);
       const halfFov = THREE.MathUtils.degToRad(37) / 2;
       const limitingFov = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
-      const distance = (inspected.radius / Math.sin(limitingFov)) * inspectOrbit.zoom;
+      const safeFrame = (height < 460 && camera.aspect < 1.6) ? 1.17 : 1;
+      const distance = inspected.radius * safeFrame / Math.sin(limitingFov) * inspectOrbit.zoom;
       camera.position.copy(inspected.target).addScaledVector(normal, distance);
       camera.lookAt(inspected.target);
       camera.fov = 37;
       camera.updateProjectionMatrix();
-      renderer.render(inspectionScene, camera);
+      studio.render(inspectionScene, camera, !moving);
       status.hidden = true;
-      zoomControls.hidden = false;
-      exhibitTour?.hide();
+      hud.hidden = false;
       return;
     }
     const activeCamera = placeCamera();
     displays.setVisible(state.mode !== 'layout');
-    renderer.render(scene, activeCamera);
+    studio.render(scene, activeCamera, !moving);
     status.hidden = true;
-    zoomControls.hidden = false;
-    if (state.mode === 'layout') {
-      exhibitTour?.hide();
-      drawLayoutOutline();
-    } else {
-      exhibitTour?.update(activeCamera, width, height, displays, state.mode);
+    hud.hidden = false;
+    if (state.mode === 'layout') drawLayoutOutline();
+    else exhibitTour.update(activeCamera, width, height, displays, state.mode);
+  }
+
+  function redraw() {
+    try {
+      draw();
+    } catch (error) {
+      unavailable(error);
     }
   }
 
-  function scheduleDraw() {
+  function scheduleDraw(interactive = false) {
+    if (interactive === true) {
+      moving = true;
+      clearTimeout(refineTimer);
+      refineTimer = setTimeout(() => {
+        moving = false;
+        scheduleDraw();
+      }, 130);
+    }
     if (framePending) return;
     framePending = true;
-    requestAnimationFrame(draw);
+    requestAnimationFrame(redraw);
   }
 
   function layoutFeedback() {
@@ -651,6 +657,7 @@ function startViewer() {
       if (!response.ok) throw new Error('Layout request failed');
       const { revision, layout } = await response.json();
       if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('Invalid layout revision');
+      const current = placement.serialize();
       if (layout === null) placement.restoreOriginal();
       else placement.load(JSON.stringify(layout));
       shared.revision = revision;
@@ -658,7 +665,7 @@ function startViewer() {
       shared.conflicted = false;
       showPublicNotice(notice);
       syncSelection();
-      furnitureChanged();
+      if (current !== shared.published) furnitureChanged();
     } catch {
       showPublicNotice(shared.revision === null ? copy.unavailableLayout : copy.refreshFailed);
     }
@@ -805,7 +812,7 @@ function startViewer() {
     placement.load(shared.published);
     showLayoutNotice('');
     furnitureChanged();
-    changeView('orbit');
+    changeView('indoor', 'entrance');
     layoutUI.button.focus({ preventScroll: true });
     const notice = shared.draft ? (shared.draftStored ? copy.draftSaved : copy.draftInMemory) : '';
     showPublicNotice(notice);
@@ -835,20 +842,13 @@ function startViewer() {
     const indoors = state.mode === 'indoor';
     const editing = state.mode === 'layout';
     const fromAbove = state.mode === 'top';
-    orbitButton.setAttribute('aria-pressed', String(state.mode === 'orbit'));
-    topButton.setAttribute('aria-pressed', String(fromAbove));
-    indoorButton.setAttribute('aria-pressed', String(indoors));
+    exhibitTour.sync(state.mode, state.station);
     layoutUI.button.setAttribute('aria-pressed', String(editing));
-    stationControls.hidden = !indoors;
-    inspectionBar.hidden = state.mode !== 'inspect';
     layoutUI.editor.hidden = !shared.inEditor;
     layoutUI.tools.hidden = !editing;
     layoutUI.overlay.hidden = !editing;
     layoutUI.preview.textContent = editing ? copy.preview : copy.returnToEditor;
-    entranceButton.setAttribute('aria-pressed', String(state.station === 'entrance'));
-    counterButton.setAttribute('aria-pressed', String(state.station === 'counter'));
-    bedsideButton.setAttribute('aria-pressed', String(state.station === 'bedside'));
-    canvas.setAttribute('aria-label', state.mode === 'inspect' ? inspectionName.textContent : editing ? copy.placementLabel : fromAbove ? copy.topLabel : copy.modelLabel);
+    canvas.setAttribute('aria-label', state.mode === 'inspect' ? inspected.code : editing ? copy.placementLabel : fromAbove ? copy.topLabel : copy.modelLabel);
     if (editing) {
       pointerHint.textContent = copy.editPointer;
       touchHint.textContent = copy.editTouch;
@@ -869,12 +869,15 @@ function startViewer() {
 
   function changeView(mode, station = state.station) {
     if (mode !== 'inspect' && inspected) {
+      renderer.shadowMap.needsUpdate = true;
       inspected.group.removeFromParent();
       inspected = null;
     }
     if (shared.inEditor && mode !== 'layout' && mode !== state.mode && !shared.conflicted && !shared.saving) {
       showLayoutNotice('');
     }
+    if (mode === 'layout' || state.mode === 'layout') renderer.shadowMap.needsUpdate = true;
+    cancelAnimationFrame(walkFrame);
     state.mode = mode;
     state.station = station;
     pointers.clear();
@@ -885,6 +888,8 @@ function startViewer() {
   }
 
   function resetView() {
+    cancelAnimationFrame(walkFrame);
+    indoorPoses.delete(state.station);
     if (state.mode === 'inspect') Object.assign(inspectOrbit, { azimuth: inspected.azimuth, polar: 1.21, zoom: 1 });
     else if (state.mode === 'orbit') state.orbit = { ...overview };
     else if (state.mode === 'indoor') state.view[state.station] = { ...stations[state.station] };
@@ -903,7 +908,7 @@ function startViewer() {
       view.yaw = THREE.MathUtils.euclideanModulo(view.yaw + dx * speed * 0.7, Math.PI * 2);
       view.pitch = THREE.MathUtils.clamp(view.pitch + dy * speed * 0.7, -1.15, 1.12);
     }
-    scheduleDraw();
+    scheduleDraw(true);
   }
 
   function panLayout(x, z) {
@@ -928,7 +933,7 @@ function startViewer() {
         panLayout(before.x - after.x, before.z - after.z);
       }
     }
-    scheduleDraw();
+    scheduleDraw(true);
   }
 
   const pointers = new Map();
@@ -970,12 +975,13 @@ function startViewer() {
   function panByPixels(dx, dy) {
     const units = layoutUnitsPerPixel(width, height);
     panLayout(dx * units, dy * units);
-    scheduleDraw();
+    scheduleDraw(true);
   }
 
   let posterTap = null;
   canvas.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || pointers.size >= 2) return;
+    cancelAnimationFrame(walkFrame);
     canvas.focus({ preventScroll: true });
     const pointer = { x: event.clientX, y: event.clientY };
     posterTap = pointers.size === 0 && state.mode !== 'layout' && state.mode !== 'inspect' ? { ...pointer, id: event.pointerId } : null;
@@ -1013,8 +1019,10 @@ function startViewer() {
     if (!pointers.has(event.pointerId)) return;
     if (event.type === 'pointerup' && posterTap?.id === event.pointerId && state.mode !== 'layout') {
       const cameraForPick = state.mode === 'top' ? layoutCamera : camera;
-      const id = displays.pick(event.clientX, event.clientY, cameraForPick, canvas);
-      if (id) exhibitTour?.open(id, canvas);
+      const hit = displays.hit(event.clientX, event.clientY, cameraForPick, canvas);
+      const id = hit?.object.userData.exhibitId;
+      if (id) exhibitTour.open(id, canvas);
+      else if (state.mode === 'indoor' && hit?.object.parent === fixed && hit.point.y < .01) walkTo(hit.point);
     }
     posterTap = null;
     if (event.type === 'pointercancel' || event.type === 'lostpointercapture') cancelLayoutGesture();
@@ -1048,7 +1056,6 @@ function startViewer() {
         moveFurniture(selection, x + Math.sign(dx) * distance, z + Math.sign(dy) * distance);
       }
     }
-    else if (state.mode === 'inspect' && event.key === 'Escape') changeView(returnMode);
     else if (state.mode === 'layout' && event.key === 'Escape') selectFurniture(null);
     else if (event.key === '+' || event.key === '=') zoom(-0.15);
     else if (event.key === '-' || event.key === '_') zoom(0.15);
@@ -1057,7 +1064,6 @@ function startViewer() {
     event.preventDefault();
   });
 
-  orbitButton.addEventListener('click', () => changeView('orbit'));
   function inspectExhibit(id) {
     const view = displays.inspection(id);
     if (!view) return;
@@ -1066,22 +1072,23 @@ function startViewer() {
     inspected = view;
     const sphere = view.bounds.getBoundingSphere(new THREE.Sphere());
     inspected.target = sphere.center;
-    inspected.radius = Math.max(sphere.radius * .99, .28);
+    // Frame the actual equipment, even when it shares a wide counter.
+    inspected.radius = Math.max(sphere.radius, .24);
+    for (const mesh of view.group.children) {
+      mesh.castShadow = mesh.receiveShadow = true;
+    }
     inspectionScene.add(view.group);
+    renderer.shadowMap.needsUpdate = true;
     Object.assign(inspectOrbit, { azimuth: view.azimuth, polar: 1.21, zoom: 1 });
-    inspectionName.textContent = id.padStart(2, '0') + ' · ' + view.code;
     changeView('inspect');
-    stage.scrollIntoView({ block: 'center', behavior: 'instant' });
-    canvas.focus({ preventScroll: true });
   }
-  inspectionExit.addEventListener('click', () => { changeView(returnMode); canvas.focus({ preventScroll: true }); });
-  exhibitTour?.onInspect(inspectExhibit);
-  topButton.addEventListener('click', () => changeView('top'));
-  indoorButton.addEventListener('click', () => changeView('indoor'));
+
+  exhibitTour.connect(inspectExhibit, () => changeView(returnMode), view => {
+    if (Object.hasOwn(stations, view)) changeView('indoor', view);
+    else changeView(view);
+    resetView();
+  });
   layoutUI.button.addEventListener('click', enterPlacementMode);
-  entranceButton.addEventListener('click', () => changeView('indoor', 'entrance'));
-  counterButton.addEventListener('click', () => changeView('indoor', 'counter'));
-  bedsideButton.addEventListener('click', () => changeView('indoor', 'bedside'));
   layoutUI.item.addEventListener('change', () => selectFurniture(layoutUI.item.value));
   layoutUI.angle.addEventListener('change', () => setFurnitureAngle(layoutUI.angle.valueAsNumber));
   layoutUI.angle.addEventListener('keydown', (event) => {
@@ -1115,29 +1122,36 @@ function startViewer() {
   editorUI.logout.addEventListener('click', signOutEditor);
   publishedLoad = loadPublishedPlacement();
   document.getElementById('reset-view').addEventListener('click', resetView);
-  document.getElementById('zoom-in').addEventListener('click', () => zoom(-0.15));
-  document.getElementById('zoom-out').addEventListener('click', () => zoom(0.15));
-  canvas.addEventListener('webglcontextlost', (event) => {
+  canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
-    exhibitTour?.onInspect(null);
     showStatus(copy.contextLost);
+    exhibitTour.offline(true);
   });
   canvas.addEventListener('webglcontextrestored', () => {
-    exhibitTour?.onInspect(inspectExhibit);
-    renderer.shadowMap.needsUpdate = true;
-    scheduleDraw();
+    try {
+      studio.restore();
+      exhibitTour.offline(false);
+      syncControls();
+      scheduleDraw();
+    } catch (error) {
+      unavailable(error);
+    }
   });
-  new ResizeObserver(scheduleDraw).observe(stage);
-
+  new ResizeObserver(() => {
+    if (width !== stage.clientWidth || height !== stage.clientHeight) scheduleDraw();
+  }).observe(stage);
   syncControls();
   draw();
+}
+
+function unavailable(error) {
+  console.error(error);
+  showStatus(copy.noWebGL);
+  exhibitTour.offline(true, true);
 }
 
 try {
   startViewer();
 } catch (error) {
-  console.error(error);
-  exhibitTour?.onInspect(null);
-  showStatus(copy.noWebGL);
-  for (const button of document.querySelectorAll('#space-viewer button')) button.disabled = true;
+  unavailable(error);
 }

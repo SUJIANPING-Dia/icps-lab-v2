@@ -1,6 +1,35 @@
 import * as THREE from './vendor/three.module.min.js';
 
-// Model dimensions are in metres. Equipment builders share a palette and simple solids.
+// Dimensions are in metres, +y is up. The middle of each face stays flat. The
+// outer strips share corner normals so even a 1 mm fillet catches a soft highlight.
+function roundedBox(size, radius) {
+  const geometry = new THREE.BoxGeometry(...size, 3, 3, 3);
+  const { position, normal } = geometry.attributes;
+  const half = size.map(n => n / 2);
+  const r = Math.min(radius, ...half) * .999;
+  const n = new THREE.Vector3(), p = new THREE.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    p.fromBufferAttribute(position, i);
+    for (let axis = 0; axis < 3; axis++) {
+      const d = p.getComponent(axis), sign = Math.sign(d);
+      n.setComponent(axis, Math.abs(d) > half[axis] * .6 ? sign : 0);
+      p.setComponent(axis, sign * (half[axis] - r));
+    }
+    p.addScaledVector(n.normalize(), r);
+    position.setXYZ(i, p.x, p.y, p.z);
+    normal.setXYZ(i, n.x, n.y, n.z);
+  }
+  return geometry;
+}
+
+export function group(parent, name, x = 0, y = 0, z = 0, yaw = 0) {
+  const child = new THREE.Group();
+  child.name = name;
+  child.position.set(x, y, z);
+  child.rotation.y = yaw;
+  parent.add(child);
+  return child;
+}
 export function createEquipmentKit() {
   const palette = new Map();
   function mat(color, metalness = 0, roughness = .65) {
@@ -19,10 +48,24 @@ export function createEquipmentKit() {
     return mesh(parent, material, new THREE.CylinderGeometry(a, b, h, sides), p);
   }
   return {
-    mat, cylinder,
+    mat, cylinder, mesh,
+    round: (parent, material, size, p, radius = .005) => mesh(parent, material, roundedBox(size, radius), p),
+    cable(parent, material, points, radius = .0025, sides = 5) {
+      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+      const geo = new THREE.TubeGeometry(curve, (points.length - 1) * 4, radius, sides);
+      return mesh(parent, material, geo, [0, 0, 0]);
+    },
+    ring(parent, material, radius, tube, p, segments = 20) {
+      return mesh(parent, material, new THREE.TorusGeometry(radius, tube, 6, segments), p);
+    },
+    disc(parent, material, radius, depth, p, sides = 16) {
+      const part = cylinder(parent, material, radius, radius, depth, p, sides);
+      part.rotation.x = Math.PI / 2;
+      return part;
+    },
     box: (parent, material, size, p) => mesh(parent, material, new THREE.BoxGeometry(...size), p),
     ellipsoid(parent, material, radii, p) {
-      const m = mesh(parent, material, new THREE.SphereGeometry(1, 20, 14), p);
+      const m = mesh(parent, material, new THREE.SphereGeometry(1, 14, 9), p);
       m.scale.set(...radii);
       return m;
     },

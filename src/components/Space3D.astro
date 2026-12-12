@@ -1,9 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { exhibitZones, spaceExhibits } from "../data/spaceExhibits.ts";
+import { spaceExhibits } from "../data/spaceExhibits.ts";
 import Navbar from "./Navbar.astro";
 import Footer from "./Footer.astro";
-import SpaceExhibitMap from "./SpaceExhibitMap.astro";
+import "../styles/space-tour.css";
 
 interface Props {
   lang: "zh" | "en";
@@ -11,27 +11,17 @@ interface Props {
 
 const { lang } = Astro.props;
 const isEnglish = lang === "en";
-const zones = Object.entries(exhibitZones).map(([key, label]) => ({
-  label: label[lang],
-  exhibits: spaceExhibits.filter((exhibit) => exhibit.zone === key),
-})).filter((zone) => zone.exhibits.length);
 const exhibitNumber = (id: number) => String(id).padStart(2, "0");
 const copy = isEnglish ? {
   title: "Exhibition Space 3D Tour",
   heading: "iCPS Lab Exhibition Space",
   description: "Explore the iCPS Lab exhibition space at Kaohsiung Municipal Kaohsiung Industrial High School in an interactive 3D tour.",
-  introStart: "The iCPS Lab exhibition space is on the campus of ",
   school: "Kaohsiung Municipal Kaohsiung Industrial High School",
-  introEnd: ". Explore the equipment as it was arranged in the exhibition space. Select a numbered station for a closer look.",
   address: "No. 419, Jiangong Rd., Baozhu Vil., Sanmin Dist., Kaohsiung City, Taiwan",
   tour: "3D Exhibition Tour",
-  catalogueLink: "Browse exhibits ↓",
   exhibits: "Exhibits",
-  exhibitsNote: "The numbers match the stops in the room. Select a project to read its introduction and view its poster.",
-  totalExhibits: `${spaceExhibits.length} exhibits`,
   exhibitLabel: "Exhibit",
   poster: "Project poster in Chinese",
-  inspectEquipment: "Explore the 3D equipment",
   returnRoom: "Back to the room",
   fullPoster: "Open full-size poster (Chinese)",
   newTab: "opens in a new tab",
@@ -40,16 +30,8 @@ const copy = isEnglish ? {
   closeExhibit: "Close",
   room: "Interactive 3D room model",
   views: "Viewing modes",
-  orbit: "Orbit",
-  top: "Top",
-  indoors: "Indoor",
-  resetLabel: "Reset",
   resetView: "Reset view",
   edit: "Edit furniture",
-  stations: "Indoor viewpoints",
-  entrance: "Entrance",
-  counter: "By the counter",
-  bedside: "Bedside",
   changes: "Furniture layout changes",
   preview: "Preview draft",
   publish: "Publish layout",
@@ -67,10 +49,6 @@ const copy = isEnglish ? {
   reset: "Restore original positions",
   loading: "Loading 3D model…",
   enableJs: "Enable JavaScript in your browser to open the 3D model.",
-  zoomIn: "Zoom in",
-  zoomOut: "Zoom out",
-  pointerHint: "Drag to rotate. Click the model to use the arrow keys or scroll to zoom.",
-  touchHint: "Drag with one finger to rotate. Pinch to zoom.",
   login: "Sign in to edit furniture",
   loginNote: "Enter the shared password to edit and publish the layout.",
   password: "Shared password",
@@ -80,18 +58,12 @@ const copy = isEnglish ? {
   title: "展示空間 3D 導覽",
   heading: "iCPS Lab 展示空間",
   description: "透過 3D 導覽探索位於高雄市立高雄高級工業職業學校校內的 iCPS Lab 展示空間。",
-  introStart: "iCPS Lab 展示空間位於",
   school: "高雄市立高雄高級工業職業學校",
-  introEnd: "校內。展間依現場實際擺設呈現，點選設備或編號，就能近看各站的器材。",
   address: "高雄市三民區寶珠里建工路419號",
   tour: "3D 展間導覽",
-  catalogueLink: "瀏覽作品 ↓",
-  exhibits: "展出作品",
-  exhibitsNote: "作品編號對應現場展位。點選作品可閱讀介紹、放大海報。",
-  totalExhibits: `共 ${spaceExhibits.length} 件`,
+  exhibits: "作品目錄",
   exhibitLabel: "作品",
   poster: "作品海報",
-  inspectEquipment: "近看 3D 設備",
   returnRoom: "返回展間",
   fullPoster: "開啟完整海報",
   newTab: "另開分頁",
@@ -100,16 +72,8 @@ const copy = isEnglish ? {
   closeExhibit: "關閉",
   room: "房間 3D 互動模型",
   views: "觀看模式",
-  orbit: "斜上",
-  top: "俯視",
-  indoors: "室內",
-  resetLabel: "重設",
   resetView: "重設視角",
   edit: "編輯家具",
-  stations: "室內觀看位置",
-  entrance: "入口",
-  counter: "櫃臺外側",
-  bedside: "床邊",
   changes: "家具配置調整",
   preview: "預覽草稿",
   publish: "發布配置",
@@ -127,45 +91,51 @@ const copy = isEnglish ? {
   reset: "恢復家具原位",
   loading: "載入 3D 模型中…",
   enableJs: "請啟用瀏覽器的 JavaScript 以開啟 3D 模型。",
-  zoomIn: "放大",
-  zoomOut: "縮小",
-  pointerHint: "拖曳旋轉。點選模型後可用方向鍵操作，或用滾輪縮放。",
-  touchHint: "單指拖曳旋轉，雙指縮放。",
   login: "登入家具編輯",
   loginNote: "輸入共享密碼後即可編輯與發布配置。",
   password: "共享密碼",
   cancel: "取消",
   submit: "登入",
 };
+const views = [
+  ["entrance", isEnglish ? "Entrance" : "展間入口"],
+  ["counter", isEnglish ? "Reception" : "接待櫃臺"],
+  ["bedside", isEnglish ? "Bedside" : "病床區"],
+  ["orbit", isEnglish ? "Bird’s-eye view" : "立體全景"],
+  ["top", isEnglish ? "Floor plan" : "俯視平面"],
+];
+const icons = {
+  pin: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
+  cube: "m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10",
+  compass: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM7 17l3-7 7-3-3 7Z",
+  down: "m6 9 6 6 6-6",
+  reset: "M3 4v6h6M3.5 10a8.8 8.8 0 1 1 2 8",
+  expand: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
+  grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  back: "M20 12H4m7-7-7 7 7 7",
+  next: "M4 12h16m-7-7 7 7-7 7",
+  close: "m5 5 14 14M5 19 19 5",
+  poster: "M5 3h14v18H5zM9 8h6M9 12h6M9 16h3",
+  drag: "M4 12h16M8 8l-4 4 4 4m8-8 4 4-4 4M12 3v18",
+};
+const icon = (name: keyof typeof icons) =>
+  `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}" /></svg>`;
 ---
-
 <BaseLayout title={`${copy.title} | iCPS Lab`} description={copy.description} lang={isEnglish ? "en" : "zh-TW"}>
   <Navbar activePath={isEnglish ? "/en/space-3d" : "/space-3d"} lang={lang} />
-  <main id="main-content" class="mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
-    <section class="space-viewer" id="space-viewer" aria-label={copy.room} data-lang={lang}>
-      <header class="space-header">
-        <div class="max-w-3xl">
-          <p class="space-eyebrow">{copy.tour}</p>
-          <h1 class="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{copy.heading}</h1>
-          <p class="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">{copy.introStart}<strong class="font-semibold text-slate-900">{copy.school}</strong>{copy.introEnd}</p>
-          <p class="mt-2 text-sm leading-relaxed text-slate-600">{copy.address}</p>
-          <p id="public-view-status" class="mt-2 text-sm leading-relaxed text-slate-700" role="status" hidden></p>
+  <main id="main-content">
+    <section class="tour" id="space-viewer" aria-label={copy.room} data-lang={lang}>
+      <header class="tour-heading">
+        <div>
+          <p class="tour-kicker"><Fragment set:html={icon("cube")} />{copy.tour}</p>
+          <h1>{copy.heading}</h1>
         </div>
-        <div class="space-header-actions">
-          <a class="catalogue-shortcut" href="#space-exhibits-title">{copy.catalogueLink}</a>
-          <button id="layout-mode" class="space-edit-button" type="button" aria-pressed="false" aria-controls="editor-tools layout-tools room-stage">{copy.edit}</button>
+        <div class="tour-location">
+          <Fragment set:html={icon("pin")} />
+          <div><strong>{copy.school}</strong><address>{copy.address}</address></div>
         </div>
       </header>
-
-      <div class="space-panel">
-        <div class="space-toolbar">
-          <div class="space-segments space-view-modes" role="group" aria-label={copy.views}>
-            <button id="orbit-mode" type="button" aria-pressed="true" aria-controls="room-stage">{copy.orbit}</button>
-            <button id="top-mode" type="button" aria-pressed="false" aria-controls="room-stage">{copy.top}</button>
-            <button id="indoor-mode" type="button" aria-pressed="false" aria-controls="room-stage">{copy.indoors}</button>
-          </div>
-        </div>
-
+      <p id="public-view-status" role="status" hidden></p>
         <div class="space-editor" id="editor-tools" role="group" aria-label={copy.changes} hidden>
           <div class="space-actions">
             <button id="layout-preview" type="button" aria-controls="room-stage">{copy.preview}</button>
@@ -199,18 +169,9 @@ const copy = isEnglish ? {
           </div>
         </div>
 
+      <div id="tour-frame" class="tour-frame">
         <div class="space-stage" id="room-stage">
-          <div id="equipment-toolbar" class="equipment-toolbar" hidden>
-            <strong id="equipment-name"></strong>
-            <button id="equipment-exit" type="button">{copy.returnRoom}</button>
-          </div>
-          <div class="space-segments space-stations" id="stations" role="group" aria-labelledby="station-label" hidden>
-            <span class="sr-only" id="station-label">{copy.stations}</span>
-            <button id="entrance-station" type="button" aria-pressed="true" aria-controls="room-stage">{copy.entrance}</button>
-            <button id="counter-station" type="button" aria-pressed="false" aria-controls="room-stage">{copy.counter}</button>
-            <button id="bedside-station" type="button" aria-pressed="false" aria-controls="room-stage">{copy.bedside}</button>
-          </div>
-          <canvas id="room-canvas" tabindex="0" aria-label={copy.room} aria-describedby="view-hint">{copy.room}</canvas>
+          <canvas id="room-canvas" tabindex="0" aria-label={copy.room} aria-describedby="view-hint" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home + -">{copy.room}</canvas>
           <canvas id="layout-overlay" aria-hidden="true" hidden></canvas>
           <div class="exhibit-markers" id="exhibit-markers">
             {spaceExhibits.map((exhibit) => (
@@ -225,14 +186,10 @@ const copy = isEnglish ? {
                 data-plan-x={exhibit.planXZ?.[0] ?? exhibit.position[0]}
                 data-plan-z={exhibit.planXZ?.[1] ?? exhibit.position[2]}
                 data-plan-anchor={exhibit.planAnchor}
-                data-exhibit-facing={exhibit.facing}
-                data-exhibit-thumbnail={exhibit.thumbnail}
-                data-exhibit-figure={exhibit.figure}
                 data-exhibit-code={exhibit.code}
                 data-exhibit-anchor={exhibit.anchor}
                 aria-label={copy.exhibitLabel + " " + exhibitNumber(exhibit.id) + " · " + exhibit[lang].title}
-                aria-haspopup="dialog"
-                aria-controls="exhibit-dialog"
+                aria-controls="work-detail" title={exhibit[lang].title}
               >
                 <span aria-hidden="true">{exhibitNumber(exhibit.id)}</span>
               </button>
@@ -244,69 +201,105 @@ const copy = isEnglish ? {
             <p class="space-status">{copy.enableJs}</p>
           </noscript>
           <p class="space-warning" id="layout-warning" role="status" hidden></p>
-          <div class="space-zoom" id="zoom-controls" hidden>
-            <button id="reset-view" type="button" aria-label={copy.resetView}>{copy.resetLabel}</button>
-            <button id="zoom-out" type="button" aria-label={copy.zoomOut}>−</button>
-            <button id="zoom-in" type="button" aria-label={copy.zoomIn}>＋</button>
+          <div class="tour-hud" id="tour-hud" hidden>
+            <details id="view-picker" title={copy.views}>
+              <summary class="glass"><Fragment set:html={icon("compass")} />
+                <span id="view-label">{views[0][1]}</span><Fragment set:html={icon("down")} />
+              </summary>
+              <div class="view-list" role="group" aria-label={copy.views}>
+                {views.map(([mode, title]) => <button data-view={mode} type="button">{title}</button>)}
+                <label class="view-markers">
+                  <input id="toggle-markers" type="checkbox" checked />
+                  {isEnglish ? "Show numbers" : "顯示作品編號"}
+                </label>
+              </div>
+            </details>
+            <button id="equipment-exit" class="glass" type="button" hidden>
+              <Fragment set:html={icon("back")} />{copy.returnRoom}
+            </button>
+            <div class="glass tour-options">
+              <button id="reset-view" type="button" title={copy.resetView} aria-label={copy.resetView}>
+                <Fragment set:html={icon("reset")} />
+              </button>
+              <button id="expand-view" type="button" aria-pressed="false"
+                aria-label={isEnglish ? "Expand view" : "全螢幕"} data-close={isEnglish ? "Exit expanded view" : "退出全螢幕"}>
+                <Fragment set:html={icon("expand")} /><Fragment set:html={icon("close")} />
+              </button>
+            </div>
+          </div>
+          <div class="tour-bottom">
+            <p id="view-hint">
+              <Fragment set:html={icon("drag")} />
+              <span id="pointer-hint"></span><span id="touch-hint"></span>
+            </p>
+            <button class="tour-catalogue" id="open-works" aria-haspopup="dialog" aria-controls="works" type="button">
+              <Fragment set:html={icon("grid")} />{copy.exhibits}
+              <span>{exhibitNumber(spaceExhibits.length)}</span>
+            </button>
           </div>
         </div>
 
-        <p class="space-help" id="view-hint">
-          <span class="pointer-hint" id="pointer-hint">{copy.pointerHint}</span>
-          <span class="touch-hint" id="touch-hint">{copy.touchHint}</span>
-        </p>
-      </div>
-    </section>
-
-    <section class="space-exhibits" aria-labelledby="space-exhibits-title">
-      <div class="exhibit-index-heading">
-        <h2 id="space-exhibits-title" class="text-2xl font-black text-slate-950 sm:text-3xl">{copy.exhibits}</h2>
-        <span>{copy.totalExhibits}</span>
-      </div>
-      <p class="mt-2 text-sm leading-relaxed text-slate-600">{copy.exhibitsNote}</p>
-      <SpaceExhibitMap lang={lang} />
-      <div class="space-exhibit-zones">
-        {zones.map((zone) => (
-          <div class="space-exhibit-zone">
-            <h3>{zone.label}</h3>
-            <ul class="space-exhibit-list">
-              {zone.exhibits.map((exhibit) => (
-                <li id={`space-exhibit-${exhibit.id}`}>
-                  <button
-                    type="button"
-                    data-exhibit-open={exhibit.id}
-                    data-exhibit-title={exhibit[lang].title}
-                    data-exhibit-description={exhibit[lang].description}
-                    data-exhibit-zone={zone.label}
-                    data-exhibit-code={exhibit.code}
-                    data-exhibit-poster={exhibit.poster}
-                    data-exhibit-figure={exhibit.figure}
-                    data-figure-caption={exhibit[lang].figureCaption}
-                    aria-haspopup="dialog"
-                    aria-controls="exhibit-dialog"
-                  >
-                    <span class="exhibit-cover" aria-hidden="true">
-                      {(exhibit.figure || exhibit.thumbnail) && <img src={exhibit.figure || exhibit.thumbnail} alt="" loading="lazy" decoding="async" />}
-                      <span class="exhibit-number">{exhibitNumber(exhibit.id)}</span>
-                    </span>
-                    <span class="exhibit-card-text">
-                      <span class="exhibit-card-code">{exhibit.code}</span>
-                      <span>{exhibit[lang].title}</span>
-                    </span>
-                    <span class="exhibit-card-arrow" aria-hidden="true">↗</span>
-                  </button>
-                  <noscript>
-                    <h4>{exhibitNumber(exhibit.id)} · {exhibit.code} · {exhibit[lang].title}</h4>
-                    <p>{exhibit[lang].description}</p>
-                    {exhibit.figure && <img src={exhibit.figure} alt={exhibit[lang].figureCaption} loading="lazy" />}
-                    {exhibit.poster && <a href={exhibit.poster}>{copy.fullPoster}</a>}
-                  </noscript>
-                </li>
-              ))}
-            </ul>
+        <section id="work-detail" aria-labelledby="work-title" hidden>
+          <div class="detail-body" tabindex="-1">
+            <p class="tour-kicker" id="work-code"></p>
+            <h2 id="work-title" aria-live="polite"></h2>
+            <p id="work-description"></p>
+            <figure>
+              <img id="work-figure" alt="" decoding="async" />
+              <figcaption id="work-caption"></figcaption>
+            </figure>
+            <button id="open-poster" aria-haspopup="dialog" type="button">
+              <Fragment set:html={icon("poster")} />{copy.poster}
+            </button>
           </div>
-        ))}
+          <nav class="detail-paging" aria-label={copy.exhibits}>
+            <button id="work-prev" type="button" title={copy.previous} aria-label={copy.previous}><Fragment set:html={icon("back")} /></button>
+            <button id="work-index" type="button" aria-haspopup="dialog" aria-label={copy.exhibits}>
+              <Fragment set:html={icon("grid")} /><span id="work-count"></span>
+            </button>
+            <button id="work-next" type="button" title={copy.next} aria-label={copy.next}><Fragment set:html={icon("next")} /></button>
+          </nav>
+        </section>
+
+        <dialog class="tour-dialog" id="works" aria-labelledby="works-title">
+          <header>
+            <h2 id="works-title">{copy.exhibits}</h2>
+            <form method="dialog"><button aria-label={copy.closeExhibit}><Fragment set:html={icon("close")} /></button></form>
+          </header>
+          <ol>
+            {spaceExhibits.map((work) => (
+              <li>
+                <button type="button" data-work={work.id} data-code={work.code} data-title={work[lang].title}
+                  data-description={work[lang].description} data-figure={work.figure}
+                  data-caption={work[lang].figureCaption} data-poster={work.poster}>
+                  <span>{exhibitNumber(work.id)}</span>
+                  <div><small>{work.code}</small><strong>{work[lang].title}</strong></div>
+                  <Fragment set:html={icon("next")} />
+                </button>
+              </li>
+            ))}
+          </ol>
+        </dialog>
+        <dialog class="tour-dialog" id="poster" aria-label={copy.poster}>
+          <header>
+            <a target="_blank" rel="noopener" title={copy.newTab}>{copy.fullPoster} ↗</a>
+            <form method="dialog"><button aria-label={copy.closeExhibit}><Fragment set:html={icon("close")} /></button></form>
+          </header>
+          <img alt={copy.poster} />
+        </dialog>
       </div>
+      <div class="tour-foot">
+        <button id="layout-mode" type="button" aria-pressed="false" aria-controls="editor-tools layout-tools room-stage">{copy.edit}</button>
+      </div>
+      <noscript>
+        <style is:inline>.tour-frame, .tour-foot { display:none; }</style>
+        <p>{copy.enableJs}</p>
+        {spaceExhibits.map(work => (
+          <article class="my-6"><h2 class="font-bold">{work[lang].title}</h2>
+            <p>{work[lang].description}</p><a class="underline" href={work.poster}>{copy.poster}</a>
+          </article>
+        ))}
+      </noscript>
     </section>
   </main>
   <Footer lang={lang} margin="auto" />
@@ -327,352 +320,5 @@ const copy = isEnglish ? {
     </form>
   </dialog>
 
-  <dialog class="space-dialog space-exhibit-dialog" id="exhibit-dialog" aria-labelledby="exhibit-dialog-title" aria-describedby="exhibit-dialog-description">
-    <div class="exhibit-dialog-header">
-      <p class="exhibit-dialog-zone" id="exhibit-dialog-zone"></p>
-      <form method="dialog"><button type="submit" autofocus>{copy.closeExhibit}</button></form>
-    </div>
-    <div class="exhibit-dialog-body">
-      <div class="exhibit-detail-copy">
-        <p class="exhibit-detail-code" id="exhibit-dialog-code"></p>
-        <h2 id="exhibit-dialog-title"></h2>
-        <p class="exhibit-dialog-description" id="exhibit-dialog-description"></p>
-        <button class="primary-button inspect-equipment" id="inspect-equipment" type="button" hidden>{copy.inspectEquipment}</button>
-        <figure class="exhibit-project-figure" id="exhibit-project-figure" hidden>
-          <img id="exhibit-figure-image" alt="" decoding="async" />
-          <figcaption id="exhibit-figure-caption"></figcaption>
-        </figure>
-        <a class="exhibit-full-poster" id="exhibit-full-poster" target="_blank" rel="noopener" hidden>
-          {copy.fullPoster}<span aria-hidden="true"> ↗</span><span class="sr-only"> ({copy.newTab})</span>
-        </a>
-      </div>
-      <div id="exhibit-dialog-poster" class="exhibit-dialog-poster" hidden>
-        <img id="exhibit-poster-image" alt="" data-caption={copy.poster} decoding="async" />
-      </div>
-    </div>
-    <nav class="exhibit-dialog-nav" aria-label={copy.exhibits}>
-      <button type="button" id="exhibit-previous"><span aria-hidden="true">←</span> {copy.previous}</button>
-      <span id="exhibit-progress" aria-live="polite"></span>
-      <button type="button" id="exhibit-next">{copy.next} <span aria-hidden="true">→</span></button>
-    </nav>
-  </dialog>
-
   <script is:inline type="module" src="/space-3d/viewer.js"></script>
-  <noscript><style is:inline>.space-exhibit-list button { display: none; }</style></noscript>
 </BaseLayout>
-
-<style>
-  .space-viewer, .space-dialog, .space-exhibits {
-    --space-border: #cbd5e1;
-    --space-accent: #1e40af;
-    --space-text: #334155;
-    --space-padded: clamp(.625rem, 2vw, 1.125rem);
-  }
-
-  .space-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: .75rem 1.5rem;
-    margin-bottom: 1rem;
-  }
-  .space-eyebrow {
-    margin-bottom: .45rem;
-    color: var(--space-accent);
-    font-size: .75rem;
-    font-weight: 800;
-    letter-spacing: .09em;
-  }
-  .space-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
-  .catalogue-shortcut { padding: .6rem .25rem; color: var(--space-accent); font-size: .875rem; font-weight: 750; }
-  .catalogue-shortcut:hover { text-decoration: underline; }
-
-  .space-panel {
-    overflow: hidden;
-    border: 1px solid var(--space-border);
-    border-radius: 1.125rem;
-    background: #fff;
-    box-shadow: 0 12px 36px rgb(15 23 42 / .08);
-  }
-
-  .space-viewer [hidden], .space-dialog [hidden] { display: none; }
-  .space-toolbar, .space-editor { padding: .625rem var(--space-padded); border-bottom: 1px solid var(--space-border); }
-  .space-actions, .space-placement {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .45rem;
-  }
-  .space-segments {
-    display: grid;
-    gap: .25rem;
-    padding: .25rem;
-    border-radius: .7rem;
-    background: #eff6ff;
-  }
-  .space-view-modes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: min(100%, 28rem);
-    margin-inline: auto;
-  }
-  .space-stations {
-    position: absolute;
-    top: .75rem;
-    right: .75rem;
-    z-index: 3;
-    grid-template-columns: repeat(3, auto);
-    max-width: calc(100% - 1.5rem);
-    border: 1px solid var(--space-border);
-    background: #fff;
-    box-shadow: 0 4px 14px rgb(15 23 42 / .12);
-  }
-  :is(.space-viewer, .space-dialog) button {
-    min-height: 2.75rem;
-    padding: .4rem .65rem;
-    border: 1px solid var(--space-border);
-    border-radius: .5rem;
-    background: #fff;
-    color: var(--space-text);
-    font-size: .85rem;
-    font-weight: 700;
-  }
-  .space-segments button {
-    min-width: 0;
-    white-space: nowrap;
-    border-color: transparent;
-    background: transparent;
-  }
-  .space-viewer .space-edit-button { border-color: #bfdbfe; color: var(--space-accent); }
-  :is(.space-viewer, .space-dialog) button:not(:disabled):hover { background: #e7effc; }
-  :is(.space-viewer, .space-dialog) button:is(.primary-button, [aria-pressed="true"]) {
-    border-color: var(--space-accent);
-    background: var(--space-accent);
-    color: #fff;
-  }
-  :is(.space-viewer, .space-dialog) button:is(.primary-button, [aria-pressed="true"]):not(:disabled):hover {
-    background: #1e3a8a;
-  }
-  :is(.space-viewer, .space-dialog) button:disabled { opacity: .55; cursor: default; }
-  :is(.space-viewer, .space-dialog, .space-exhibits) :is(a, button, canvas, input, select):focus-visible {
-    outline: 2px solid #2563eb;
-    outline-offset: 2px;
-  }
-
-  .space-editor { background: #f8fafc; }
-  .space-label { color: var(--space-text); font-size: .85rem; line-height: 1.5; }
-  #layout-message { margin-top: .5rem; }
-  #layout-message[data-kind="error"], #editor-login-error { color: #9a3412; }
-  .space-field { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; font-size: .85rem; }
-  .space-field :is(select, input), .space-login-field input {
-    min-height: 2.5rem;
-    max-width: 100%;
-    border: 1px solid var(--space-border);
-    border-radius: .5rem;
-    padding: .35rem .55rem;
-    color: var(--space-text);
-    background: #fff;
-  }
-  #layout-angle { width: 5.25rem; }
-
-  .space-stage {
-    position: relative;
-    isolation: isolate;
-    height: clamp(22rem, 61vh, 40rem);
-    background: radial-gradient(ellipse at 48% 35%, #f7f9f4 0%, #e5ece3 62%, #d9e3da 100%);
-  }
-  .space-stage canvas {
-    position: absolute;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-    cursor: grab;
-    touch-action: none;
-  }
-  .space-stage canvas:focus-visible { outline-offset: -.25rem; }
-  .space-stage canvas.is-dragging { cursor: grabbing; }
-  .equipment-toolbar { position: absolute; top: .65rem; left: .65rem; z-index: 3; display: flex; align-items: center; gap: .6rem; max-width: calc(100% - 1.3rem); padding: .22rem .25rem .22rem .7rem; border: 1px solid var(--space-border); border-radius: .65rem; background: #fff; font-size: .875rem; color: #183c55; }
-  .space-dialog .inspect-equipment { margin-top: .75rem; }
-  #layout-overlay { z-index: 1; pointer-events: none; }
-  .exhibit-markers { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-  .space-viewer button.exhibit-marker {
-    position: absolute;
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    transform: translate(-50%, -50%);
-    border: 0;
-    border-radius: 50%;
-    padding: 0;
-    background: transparent;
-    pointer-events: auto;
-  }
-  .space-viewer button.exhibit-marker[hidden] { display: none; }
-  .space-viewer button.exhibit-marker:not(:disabled):hover { background: transparent; }
-  .exhibit-marker span {
-    display: grid;
-    place-items: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    background: var(--space-accent);
-    box-shadow: 0 2px 6px rgb(15 23 42 / .28);
-    color: #fff;
-    font-size: .6875rem;
-    line-height: 1;
-  }
-  .exhibit-marker:is(:hover, :focus-visible) span { background: #1e3a8a; }
-  .exhibit-marker[data-shifted]::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    z-index: -1;
-    height: 2px;
-    width: var(--leader-length);
-    transform-origin: left center;
-    transform: rotate(var(--leader-angle));
-    background: #1e40af;
-    box-shadow: 0 0 2px #fff;
-    pointer-events: none;
-  }
-  .space-status {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-content: center;
-    padding: 1rem;
-    color: var(--space-text);
-    text-align: center;
-    pointer-events: none;
-  }
-  .space-warning {
-    position: absolute;
-    top: .75rem;
-    left: .75rem;
-    z-index: 2;
-    max-width: min(calc(100% - 1.5rem), 26rem);
-    padding: .4rem .65rem;
-    border: 1px solid #f8cab6;
-    border-radius: .5rem;
-    background: #fff4e7;
-    color: #9a3412;
-    font-size: .85rem;
-    pointer-events: none;
-  }
-  .space-zoom { position: absolute; right: .75rem; bottom: .75rem; z-index: 3; display: flex; gap: .375rem; }
-  .space-zoom button { min-width: 2.75rem; min-height: 2.75rem; font-size: 1.125rem; }
-  .space-zoom #reset-view { font-size: .85rem; }
-  .space-help { border-top: 1px solid var(--space-border); padding: .65rem var(--space-padded); color: var(--space-text); font-size: .875rem; }
-  .touch-hint { display: none; }
-
-  .space-exhibits { margin-top: clamp(2rem, 5vw, 4rem); }
-  .exhibit-index-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
-  #space-exhibits-title { scroll-margin-top: 6rem; }
-  .exhibit-index-heading > span { border: 1px solid #bfdbfe; border-radius: 1rem; padding: .2rem .65rem; color: #1e40af; background: #eff6ff; font-size: .75rem; font-weight: 750; }
-  .space-exhibit-zones { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
-  .space-exhibit-zone { min-width: 0; }
-  .space-exhibit-zone h3 { display: flex; align-items: center; gap: .75rem; margin: 0 0 .6rem; color: #475569; font-size: .875rem; font-weight: 750; }
-  .space-exhibit-zone h3::after { content: ""; height: 1px; flex: 1; background: #dbe3ed; }
-  .space-exhibit-list { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
-  .space-exhibit-list li { min-width: 0; scroll-margin-top: 6rem; }
-  .space-exhibit-list noscript a { color: #1e40af; text-decoration: underline; }
-  .space-exhibit-list noscript h4 { font-weight: 800; }
-  .space-exhibit-list button {
-    display: grid;
-    grid-template-columns: 4.25rem minmax(0, 1fr) auto;
-    align-items: center;
-    gap: .75rem;
-    width: 100%;
-    height: 100%;
-    border: 1px solid var(--space-border);
-    border-radius: .75rem;
-    padding: .65rem;
-    background: white;
-    color: var(--space-text);
-    font-size: .875rem;
-    font-weight: 700;
-    line-height: 1.4;
-    text-align: start;
-  }
-  .space-exhibit-list button:hover { background: #f8fbff; border-color: #93b7ee; }
-  .exhibit-cover {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 100%;
-    aspect-ratio: 1;
-    padding: .23rem;
-    border-radius: .3rem;
-    background: #e8eef6;
-  }
-  .exhibit-cover img { width: 100%; height: 100%; object-fit: contain; }
-  .exhibit-card-text { display: grid; gap: .2rem; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
-  .exhibit-card-code { color: #1e40af; font-size: .76rem; letter-spacing: .025em; }
-  .exhibit-card-arrow { align-self: start; color: #64748b; }
-  .exhibit-number {
-    position: absolute;
-    bottom: -.1rem;
-    left: -.1rem;
-    display: grid;
-    place-items: center;
-    min-width: 1.45rem;
-    padding: .12rem .2rem;
-    border-radius: .375rem;
-    background: var(--space-accent);
-    color: #fff;
-    font-size: .68rem;
-  }
-
-  .space-dialog {
-    width: min(26rem, calc(100% - 2rem));
-    max-height: calc(100vh - 2rem);
-    margin: auto;
-    padding: 1.25rem;
-    border: 1px solid var(--space-border);
-    border-radius: 1rem;
-    background: #fff;
-    color: var(--space-text);
-    box-shadow: 0 16px 48px rgb(15 23 42 / .20);
-  }
-  .space-dialog::backdrop { background: rgb(15 23 42 / .62); }
-  .space-login form, .space-login-field { display: grid; gap: .75rem; }
-  .space-dialog h2 { color: #0f172a; font-size: 1.25rem; font-weight: 800; }
-  .space-dialog p, .space-login-field { font-size: .9rem; }
-  .space-dialog .space-actions { justify-content: flex-end; }
-  .space-exhibit-dialog { width: min(57rem, calc(100% - 1.5rem)); padding: 0; max-height: calc(100dvh - 1.5rem); overflow: auto; overscroll-behavior: contain; }
-  .exhibit-dialog-header, .exhibit-dialog-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem clamp(.75rem, 3vw, 1.5rem); background: #fff; }
-  .exhibit-dialog-header { position: sticky; top: 0; z-index: 1; border-bottom: 1px solid #e2e8f0; }
-  .exhibit-dialog-zone { color: #475569; font-weight: 700; }
-  .exhibit-dialog-body { display: grid; gap: 1rem; padding: clamp(1rem, 3vw, 1.75rem); }
-  .exhibit-dialog-body > * { min-width: 0; }
-  .space-exhibit-dialog .exhibit-detail-code { margin-bottom: .35rem; color: #1e40af; font-size: .875rem; font-weight: 800; letter-spacing: .04em; }
-  .exhibit-dialog-body h2 { line-height: 1.35; font-size: clamp(1.375rem, 3vw, 1.9rem); overflow-wrap: anywhere; }
-  .exhibit-dialog-description { margin-top: .9rem; line-height: 1.75; }
-  .exhibit-project-figure { margin: 1rem 0 .25rem; }
-  .exhibit-project-figure img { display: block; width: 100%; max-height: 18rem; object-fit: contain; padding: .5rem; border: 1px solid #dbe3ed; border-radius: .5rem; background: #fff; }
-  .exhibit-project-figure figcaption { margin-top: .35rem; color: #475569; font-size: .8rem; line-height: 1.5; }
-  .exhibit-full-poster { display: inline-block; margin-top: 1rem; padding: .5rem .75rem; border-radius: .45rem; background: #1e40af; color: white; font-weight: 700; font-size: .875rem; }
-  .exhibit-full-poster:hover { background: #1e3a8a; }
-  .exhibit-dialog-poster { border-radius: .5rem; background: #eef2f7; padding: .5rem; }
-  .exhibit-dialog-poster img { display: block; width: 100%; height: auto; }
-  .exhibit-dialog-nav { border-top: 1px solid #e2e8f0; }
-  #exhibit-progress { color: #475569; font-variant-numeric: tabular-nums; font-size: .8rem; white-space: nowrap; }
-  @media (min-width: 720px) {
-    .exhibit-dialog-body:has(.exhibit-dialog-poster:not([hidden])) { grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); align-items: start; gap: 2rem; }
-  }
-
-  @media (max-width: 640px) {
-    .space-stage { height: clamp(19rem, 52vh, 29rem); }
-    .exhibit-dialog-nav { position: sticky; bottom: 0; z-index: 1; }
-  }
-  @media (pointer: coarse) {
-    :is(.space-viewer, .space-login) :is(button, select, input) { min-height: 2.75rem; }
-    :is(.space-viewer, .space-login) :is(select, input) { font-size: 1rem; }
-    .pointer-hint { display: none; }
-    .touch-hint { display: inline; }
-  }
-</style>

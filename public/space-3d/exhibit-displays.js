@@ -28,7 +28,19 @@ export function createExhibitDisplays(scene, stage, furniture) {
     displays.set(id, { ...display, stop, support, code });
   }
 
+  function hit(clientX, clientY, camera, canvas) {
+    const rect = canvas.getBoundingClientRect();
+    point.set((clientX - rect.left) / rect.width * 2 - 1, 1 - (clientY - rect.top) / rect.height * 2);
+    raycaster.setFromCamera(point, camera);
+    const meshes = [];
+    scene.traverseVisible(object => {
+      if (object.isMesh && !object.userData.shadowOnly) meshes.push(object);
+    });
+    return raycaster.intersectObjects(meshes, false)[0];
+  }
+
   return {
+    hit,
     markerAnchor(id, top) {
       const d = displays.get(id);
       return top ? d?.stop : d?.label;
@@ -62,15 +74,6 @@ export function createExhibitDisplays(scene, stage, furniture) {
     },
     setVisible(visible) {
       for (const { mount } of displays.values()) mount.visible = visible;
-    },
-    pick(clientX, clientY, camera, canvas) {
-      const rect = canvas.getBoundingClientRect();
-      point.set((clientX - rect.left) / rect.width * 2 - 1, 1 - (clientY - rect.top) / rect.height * 2);
-      raycaster.setFromCamera(point, camera);
-      // The nearest visible mesh wins, including walls and furniture in front of a station.
-      const meshes = [];
-      scene.traverseVisible((object) => { if (object.isMesh) meshes.push(object); });
-      return raycaster.intersectObjects(meshes, false)[0]?.object.userData.exhibitId;
     },
   };
 }
