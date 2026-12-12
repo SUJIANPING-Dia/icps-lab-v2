@@ -15,6 +15,7 @@ export function createExhibitTour(stage) {
   const exit = el('equipment-exit');
   const entries = [...works.querySelectorAll('[data-work]')];
   const markers = [...stage.querySelectorAll('[data-exhibit-open]')];
+  const walkingTools = [el('walk-pad'), el('view-hint')];
   const toggle = el('toggle-markers');
   toggle.addEventListener('change', () => {
     el('exhibit-markers').hidden = !toggle.checked;
@@ -125,6 +126,10 @@ export function createExhibitTour(stage) {
     const used = [];
     const plan = mode === 'top';
     const candidates = [];
+    // Only suppress markers under the controls themselves. The floor between
+    // the pad and catalogue stays usable even when the phone is in landscape.
+    const zones = mode === 'indoor' ? walkingTools.map(tool => tool.getBoundingClientRect()) : [];
+    const origin = zones.length ? stage.getBoundingClientRect() : null;
     for (const marker of markers) {
       const anchor = displays.markerAnchor(marker.dataset.exhibitOpen, plan);
       if (!anchor) continue;
@@ -133,7 +138,9 @@ export function createExhibitTour(stage) {
       const y = (1 - point.y) * height / 2;
       const edge = width < 760 ? 65 : 82;
       const covered = ((x < 186 || x > width - 134) && y < edge) ||
-        (y > height - edge && (x < 245 || x > width - 185));
+        (y > height - edge && (x < 245 || x > width - 185)) ||
+        zones.some(r => x + origin.left > r.left - 22 && x + origin.left < r.right + 22 &&
+          y + origin.top > r.top - 22 && y + origin.top < r.bottom + 22);
       marker.hidden = Math.abs(point.z) > 1 || x < 22 || y < 22 || x > width - 22 || y > height - 22 || covered;
       if (!marker.hidden) candidates.push({ marker, x, y, depth: point.z });
     }

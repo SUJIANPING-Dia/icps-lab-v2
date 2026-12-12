@@ -5,6 +5,7 @@ import { createPlacement } from './placement.js';
 import { createExhibitTour } from './exhibit-tour.js';
 import { createExhibitDisplays } from './exhibit-displays.js';
 import { createStudio } from './studio.js';
+import { bindWalkControls } from './walk-controls.js';
 
 const english = document.getElementById('space-viewer').dataset.lang === 'en';
 const copy = english ? {
@@ -29,8 +30,8 @@ const copy = english ? {
   topLabel: 'Interactive top view of the room',
   orbitPointer: 'Drag to rotate. Scroll to zoom.',
   orbitTouch: 'Drag with one finger to rotate. Pinch to zoom.',
-  indoorPointer: 'Drag to look around · Click the floor to move · Select an exhibit',
-  indoorTouch: 'Tap the floor to move',
+  indoorPointer: 'Drag to turn · Click the floor to move',
+  indoorTouch: 'Drag to turn · Tap the floor to move',
   topPointer: 'Drag to pan · Select a station',
   topTouch: 'Drag with one finger to pan. Pinch to zoom.',
   editPointer: 'Drag furniture to move it, or drag an empty area to pan. Use the arrow keys for small adjustments.',
@@ -72,8 +73,8 @@ const copy = english ? {
   topLabel: '可平移的房間俯視圖',
   orbitPointer: '拖曳旋轉 · 滾輪縮放',
   orbitTouch: '單指拖曳旋轉，雙指縮放。',
-  indoorPointer: '拖曳環視 · 點地板移動 · 點作品看介紹',
-  indoorTouch: '拖曳環視 · 點地板移動',
+  indoorPointer: '拖曳轉向 · 點地板移動',
+  indoorTouch: '拖曳轉向 · 點地板移動',
   topPointer: '拖曳平移 · 點選編號探索作品',
   topTouch: '單指拖曳平移，雙指縮放。',
   editPointer: '拖曳家具可移動，拖曳空地可平移。選取家具後可用方向鍵微調。',
@@ -113,6 +114,9 @@ const stage = document.getElementById('room-stage');
 const canvas = document.getElementById('room-canvas');
 const status = document.getElementById('viewer-status');
 const hud = document.getElementById('tour-hud');
+const walkPad = document.getElementById('walk-pad');
+const blockedHint = document.querySelector('#view-hint .walk-blocked');
+const viewPicker = document.getElementById('view-picker');
 const exhibitTour = createExhibitTour(stage);
 const pointerHint = document.getElementById('pointer-hint');
 const touchHint = document.getElementById('touch-hint');
@@ -355,23 +359,77 @@ function startViewer() {
     return pose;
   }
 
-  // Project taps onto the visible floor. Sweep the visitor's footprint along
-  // the path so a tap behind a partition cannot move through furniture.
-  let walkFrame;
+  // Floor taps and the walking pad use the same swept footprint. Small steps
+  // keep movement from skipping through partitions on a slow frame.
+  function clearDestination(start, dx, dz) {
+    const end = start.clone();
+    const steps = Math.ceil(Math.hypot(dx, dz) / .08);
+    for (let i = 1; i <= steps; i++) {
+      const x = start.x + dx * i / steps;
+      const z = start.z + dz * i / steps;
+      if (!placement.isClear(x, z, .21)) break;
+      end.set(x, start.y, z);
+    }
+    return end;
+  }
+
+  let walkFrame, blockedTimer;
+  function clearWalkHint() {
+    clearTimeout(blockedTimer);
+    blockedHint.hidden = true;
+  }
+
+  function showBlockedHint() {
+    clearTimeout(blockedTimer);
+    blockedHint.hidden = false;
+    blockedTimer = setTimeout(clearWalkHint, 1600);
+  }
+
+  const stopPad = bindWalkControls({
+    pad: walkPad, canvas,
+    active: () => state.mode === 'indoor' && status.hidden && !viewPicker.open && !document.querySelector('dialog[open]'),
+    start() {
+      cancelAnimationFrame(walkFrame);
+      clearWalkHint();
+      walkPad.classList.add('used');
+    },
+    move(forward, right) {
+      const pose = indoorPose(state.station);
+      const yaw = state.view[state.station].yaw + pose.yawOffset;
+      // In this room yaw zero looks along +Z, so screen right points to -X.
+      const sin = Math.sin(yaw), cos = Math.cos(yaw);
+      const end = clearDestination(pose.eye, forward * sin - right * cos, forward * cos + right * sin);
+      if (pose.eye.equals(end)) {
+        showBlockedHint();
+        return false;
+      }
+      pose.eye.copy(end);
+      scheduleDraw(true);
+      return true;
+    },
+    finish() {
+      clearTimeout(refineTimer);
+      moving = false;
+      scheduleDraw();
+    },
+  });
+
+  function stopWalking() {
+    cancelAnimationFrame(walkFrame);
+    stopPad();
+    clearWalkHint();
+  }
+
   function walkTo(target) {
     const pose = indoorPose(state.station);
     const start = pose.eye.clone();
-    const delta = target.clone().sub(start).setY(0);
-    const distance = delta.length();
-    const end = start.clone();
-    const steps = Math.ceil(distance / .08);
-    for (let i = 1; i <= steps; i++) {
-      const next = start.clone().addScaledVector(delta, i / steps);
-      if (!placement.isClear(next.x, next.z, .21)) break;
-      end.copy(next);
-    }
+    const end = clearDestination(start, target.x - start.x, target.z - start.z);
     const length = start.distanceTo(end);
-    if (length < .06) return;
+    if (length < .06) {
+      showBlockedHint();
+      return;
+    }
+    walkPad.classList.add('used');
     const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.min(800, 220 + length * 134);
     const began = performance.now();
     function step(now) {
@@ -580,6 +638,7 @@ function startViewer() {
   }
 
   function furnitureChanged({ draft = false } = {}) {
+    stopWalking();
     if (draft) {
       const layout = placement.serialize();
       writeBrowserDraft(layout === shared.published ? null : { revision: shared.revision, layout });
@@ -843,6 +902,7 @@ function startViewer() {
     const editing = state.mode === 'layout';
     const fromAbove = state.mode === 'top';
     exhibitTour.sync(state.mode, state.station);
+    walkPad.hidden = !indoors;
     layoutUI.button.setAttribute('aria-pressed', String(editing));
     layoutUI.editor.hidden = !shared.inEditor;
     layoutUI.tools.hidden = !editing;
@@ -877,7 +937,7 @@ function startViewer() {
       showLayoutNotice('');
     }
     if (mode === 'layout' || state.mode === 'layout') renderer.shadowMap.needsUpdate = true;
-    cancelAnimationFrame(walkFrame);
+    stopWalking();
     state.mode = mode;
     state.station = station;
     pointers.clear();
@@ -888,7 +948,7 @@ function startViewer() {
   }
 
   function resetView() {
-    cancelAnimationFrame(walkFrame);
+    stopWalking();
     indoorPoses.delete(state.station);
     if (state.mode === 'inspect') Object.assign(inspectOrbit, { azimuth: inspected.azimuth, polar: 1.21, zoom: 1 });
     else if (state.mode === 'orbit') state.orbit = { ...overview };
@@ -981,7 +1041,7 @@ function startViewer() {
   let posterTap = null;
   canvas.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || pointers.size >= 2) return;
-    cancelAnimationFrame(walkFrame);
+    stopWalking();
     canvas.focus({ preventScroll: true });
     const pointer = { x: event.clientX, y: event.clientY };
     posterTap = pointers.size === 0 && state.mode !== 'layout' && state.mode !== 'inspect' ? { ...pointer, id: event.pointerId } : null;
@@ -1122,8 +1182,12 @@ function startViewer() {
   editorUI.logout.addEventListener('click', signOutEditor);
   publishedLoad = loadPublishedPlacement();
   document.getElementById('reset-view').addEventListener('click', resetView);
+  viewPicker.addEventListener('toggle', () => { if (viewPicker.open) stopWalking(); });
+  document.getElementById('open-works').addEventListener('click', stopWalking);
+  document.getElementById('expand-view').addEventListener('click', stopWalking);
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
+    stopWalking();
     showStatus(copy.contextLost);
     exhibitTour.offline(true);
   });

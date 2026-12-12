@@ -18,7 +18,7 @@ const copy = isEnglish ? {
   description: "Explore the iCPS Lab exhibition space at Kaohsiung Municipal Kaohsiung Industrial High School in an interactive 3D tour.",
   school: "Kaohsiung Municipal Kaohsiung Industrial High School",
   address: "No. 419, Jiangong Rd., Baozhu Vil., Sanmin Dist., Kaohsiung City, Taiwan",
-  tour: "3D Exhibition Tour",
+  tour: "3D Walkthrough",
   exhibits: "Exhibits",
   exhibitLabel: "Exhibit",
   poster: "Project poster in Chinese",
@@ -60,7 +60,7 @@ const copy = isEnglish ? {
   description: "透過 3D 導覽探索位於高雄市立高雄高級工業職業學校校內的 iCPS Lab 展示空間。",
   school: "高雄市立高雄高級工業職業學校",
   address: "高雄市三民區寶珠里建工路419號",
-  tour: "3D 展間導覽",
+  tour: "3D 步行導覽",
   exhibits: "作品目錄",
   exhibitLabel: "作品",
   poster: "作品海報",
@@ -104,6 +104,12 @@ const views = [
   ["orbit", isEnglish ? "Bird’s-eye view" : "立體全景"],
   ["top", isEnglish ? "Floor plan" : "俯視平面"],
 ];
+const walkDirections = [
+  ["forward", "W", isEnglish ? "Walk forward" : "前進"],
+  ["left", "A", isEnglish ? "Step left" : "向左平移"],
+  ["right", "D", isEnglish ? "Step right" : "向右平移"],
+  ["backward", "S", isEnglish ? "Walk backward" : "後退"],
+];
 const icons = {
   pin: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
   cube: "m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10",
@@ -117,6 +123,8 @@ const icons = {
   close: "m5 5 14 14M5 19 19 5",
   poster: "M5 3h14v18H5zM9 8h6M9 12h6M9 16h3",
   drag: "M4 12h16M8 8l-4 4 4 4m8-8 4 4-4 4M12 3v18",
+  walk: "M16 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM5 12l2-3 5-1 4 4h4M12 8l-2 6 5 3 1 5M10 14l-2 5-4 2",
+  arrow: "M12 20V4m-7 7 7-7 7 7",
 };
 const icon = (name: keyof typeof icons) =>
   `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}" /></svg>`;
@@ -228,8 +236,19 @@ const icon = (name: keyof typeof icons) =>
             </div>
           </div>
           <div class="tour-bottom">
+            <div id="walk-pad" role="group" aria-label={isEnglish ? "Walk around the room" : "在展間行走"} aria-describedby="view-hint" hidden>
+              <span aria-hidden="true"><Fragment set:html={icon("walk")} /></span>
+              {walkDirections.map(([direction, key, label]) => (
+                <button type="button" data-walk={direction} aria-label={label} aria-keyshortcuts={key}
+                  title={`${label} (${key})`} aria-controls="room-canvas">
+                  <Fragment set:html={icon("arrow")} />
+                </button>
+              ))}
+            </div>
             <p id="view-hint">
               <Fragment set:html={icon("drag")} />
+              <strong class="walk-hint">{isEnglish ? "Hold an arrow to walk" : "按住箭頭行走"}</strong>
+              <strong class="walk-blocked" role="status" hidden>{isEnglish ? "Try another direction" : "請換個方向走"}</strong>
               <span id="pointer-hint"></span><span id="touch-hint"></span>
             </p>
             <button class="tour-catalogue" id="open-works" aria-haspopup="dialog" aria-controls="works" type="button">
