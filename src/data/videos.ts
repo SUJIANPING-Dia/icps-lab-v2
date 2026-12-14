@@ -26,6 +26,12 @@ export const labIntroFilm = {
 export const videos: VideoItem[] = [
   labIntroFilm,
   {
+    title: "60 秒認識高科大 iCPS Lab｜邊緣 AI、多模態視覺與 AI 代理",
+    titleEn: "iCPS Lab at NKUST in 60 Seconds | Edge AI, Multimodal Vision & AI Agents",
+    youtubeId: "2nLo-pJ7nXM",
+    category: "tours",
+  },
+  {
     title: "ToF-POSE｜飛時測距人體姿態估測與動作辨識",
     titleEn: "ToF-POSE | Pose Estimation and Activity Recognition with Depth Images",
     youtubeId: "4XfjdgLPAg4",
