@@ -1,6 +1,7 @@
 ﻿---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Footer from "../components/Footer.astro";
+import LabIntroFilm from "../components/LabIntroFilm.astro";
 import PosterDialog from "../components/PosterDialog.astro";
 import Navbar from "../components/Navbar.astro";
 import News from "../components/News.astro";
@@ -133,15 +134,7 @@ const bodyClass = "bg-[#f8fafc] text-slate-800 font-sans antialiased selection:b
               <p class="mt-6 text-slate-600 text-base sm:text-lg leading-relaxed max-w-2xl">
                 iCPS Lab 聚焦智慧醫療、智慧製造與智慧農業，從資料擷取、AI 模型、邊緣運算到系統整合，讓研究成果真正進入應用場域。
               </p>
-              <div class="mt-8 flex flex-col sm:flex-row gap-3">
-                <a href="#featured-works" class="inline-flex items-center justify-center px-6 py-3.5 rounded-full bg-slate-950 text-white text-sm font-bold shadow-lg shadow-slate-900/15 hover:bg-blue-700 hover:-translate-y-0.5 transition-all duration-300">
-                  查看亮點作品
-                  <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-                </a>
-                <a href="/achievements" class="inline-flex items-center justify-center px-6 py-3.5 rounded-full bg-white text-slate-800 text-sm font-bold border border-slate-200 hover:border-blue-300 hover:text-blue-700 hover:-translate-y-0.5 transition-all duration-300">
-                  成果與榮譽
-                </a>
-              </div>
+              <LabIntroFilm lang="zh" placement="home" />
             </div>
           </div>
 

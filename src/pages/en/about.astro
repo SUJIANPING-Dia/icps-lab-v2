@@ -1,6 +1,7 @@
 ﻿---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Footer from "../../components/Footer.astro";
+import LabIntroFilm from "../../components/LabIntroFilm.astro";
 import Navbar from "../../components/Navbar.astro";
 import PageHero from "../../components/PageHero.astro";
 import achievements from "../../data/achievements.json";
@@ -69,8 +70,8 @@ const bodyClass = "bg-[#f8fafc] text-slate-800 font-sans antialiased selection:b
     eyebrow="LAB IDENTITY"
     title="About iCPS Lab"
     description="iCPS Lab connects AIoT, edge AI, smart healthcare, and smart manufacturing research with real-world systems and interdisciplinary collaboration."
-    primaryLabel="Explore Our Mission"
-    primaryHref="#mission"
+    primaryLabel="Watch Lab Introduction"
+    primaryHref="#lab-intro"
     secondaryLabel="AI-enabled systems for real-world impact"
     panelLabel="LAB MAP"
     panelTitle="Section Guide"
@@ -83,6 +84,7 @@ const bodyClass = "bg-[#f8fafc] text-slate-800 font-sans antialiased selection:b
     <div class="sticky top-0 z-20 bg-[#f8fafc]/85 backdrop-blur-xl border-b border-slate-200/70">
       <div class="max-w-7xl mx-auto px-6 py-3 overflow-x-auto scrollbar-hide">
         <div class="flex items-center gap-2 min-w-max text-sm font-bold text-slate-500">
+          <a href="#lab-intro" class="page-tab px-4 py-2 rounded-full hover:bg-white hover:text-blue-700 hover:shadow-sm transition">Lab Film</a>
           <a href="#mission" class="page-tab px-4 py-2 rounded-full hover:bg-white hover:text-blue-700 hover:shadow-sm transition">Lab Positioning</a>
           <a href="#edge-ai-platform" class="page-tab px-4 py-2 rounded-full hover:bg-white hover:text-blue-700 hover:shadow-sm transition">Edge AI Platform</a>
           <a href="#pi" class="page-tab px-4 py-2 rounded-full hover:bg-white hover:text-blue-700 hover:shadow-sm transition">Leadership</a>
@@ -95,6 +97,8 @@ const bodyClass = "bg-[#f8fafc] text-slate-800 font-sans antialiased selection:b
     </div>
 
     <div class="max-w-7xl mx-auto px-6 py-16 lg:py-24 space-y-24 lg:space-y-32">
+
+      <LabIntroFilm lang="en" placement="about" />
 
       <!-- Mission -->
       <section id="mission" class="scroll-mt-28">

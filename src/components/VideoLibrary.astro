@@ -1,4 +1,5 @@
 ---
+import PageHero from "./PageHero.astro";
 import Videos from "./Videos.astro";
 
 interface Props {
@@ -7,30 +8,34 @@ interface Props {
 
 const { lang } = Astro.props;
 const isEnglish = lang === "en";
+const pageHeroItems = isEnglish
+  ? [
+      { label: "REPORTS", value: "Media Reports", note: "News coverage, exhibition exposure, and interviews" },
+      { label: "DEMOS", value: "Research Demos", note: "AI systems, student projects, and technical showcases" },
+      { label: "STORIES", value: "Lab Records", note: "Events, exchanges, and field moments" },
+    ]
+  : [
+      { label: "REPORTS", value: "媒體報導", note: "新聞採訪、展覽曝光與外部報導" },
+      { label: "DEMOS", value: "研究展示", note: "AI 系統、專題作品與技術展示" },
+      { label: "STORIES", value: "活動紀錄", note: "實驗室參與活動與交流片段" },
+    ];
 ---
 
-<main class="min-h-screen">
-  <header class="relative isolate overflow-hidden bg-slate-950 text-white">
-    <img
-      src="/images/taiwan-innotech-expo-2026-gaitmirror-presentation.jpg"
-      alt=""
-      class="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover object-[center_48%] sm:w-2/3 lg:w-1/2 [mask-image:linear-gradient(to_right,transparent,black_45%)]"
-    />
-    <div class="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950 via-slate-950/90 to-slate-950/50 sm:to-blue-950/20" aria-hidden="true"></div>
-    <div class="mx-auto max-w-7xl px-6 py-10 sm:py-14 lg:py-16">
-      <p class="flex items-center gap-3 text-xs font-bold tracking-[0.2em] text-cyan-300">
-        <span class="h-0.5 w-8 bg-cyan-400" aria-hidden="true"></span>
-        iCPS Lab · MEDIA LIBRARY
-      </p>
-      <h1 class="mt-4 text-4xl font-black tracking-tight sm:text-5xl">{isEnglish ? "Videos" : "影音專區"}</h1>
-      <p class="mt-4 max-w-xl text-balance leading-relaxed text-slate-200 sm:w-3/5 sm:text-lg">
-        {isEnglish
-          ? "Tour the lab and see how our teams use AI to measure knee reflexes and inspect food packaging."
-          : "走進實驗室，看看研究團隊如何用 AI 量測膝反射、檢查食品包裝。"}
-      </p>
-    </div>
-  </header>
-  <div id="main-content" class="mx-auto max-w-7xl px-6 py-8 sm:py-10">
-    <Videos lang={lang} />
-  </div>
+<PageHero
+  badgeDetail="Media & Videos"
+  eyebrow="MEDIA LIBRARY"
+  title={isEnglish ? "Media" : "影音專區"}
+  description={isEnglish
+    ? "Featured videos, media reports, research demos, exhibition highlights, and interviews from iCPS Lab."
+    : "彙整 iCPS Lab 的研究展示、媒體報導與實驗室相關影片內容，讓訪客快速看見研究成果與現場紀錄。"}
+  primaryLabel={isEnglish ? "Watch Videos" : "觀看影片"}
+  primaryHref="#main-content"
+  secondaryLabel="Research demos and media reports"
+  panelLabel="MEDIA INDEX"
+  panelTitle={isEnglish ? "Section Guide" : "內容索引"}
+  panelItems={pageHeroItems}
+/>
+
+<main id="main-content" class="mx-auto max-w-7xl px-6 py-8 sm:py-10 min-h-screen">
+  <Videos lang={lang} />
 </main>

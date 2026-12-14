@@ -1,0 +1,113 @@
+---
+import { labIntroFilm as film } from "../data/videos";
+
+interface Props {
+  lang: "zh" | "en";
+  placement: "home" | "about";
+}
+
+const { lang, placement } = Astro.props;
+const english = lang === "en";
+const title = english ? film.titleEn : film.title;
+const trigger = {
+  href: `https://www.youtube.com/watch?v=${film.youtubeId}`,
+  "data-video-trigger": "",
+  "data-video-src": `https://www.youtube-nocookie.com/embed/${film.youtubeId}?playsinline=1&rel=0`,
+  "data-video-title": title,
+};
+const closeLabel = english ? "Close video" : "關閉影片";
+const youtubeLabel = english ? "Watch on YouTube" : "在 YouTube 觀看";
+---
+
+{placement === "home" ? (
+  <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+    <a {...trigger} aria-haspopup="dialog" aria-controls="lab-film-dialog"
+      class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-blue-700 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-700/15 transition-colors hover:bg-blue-800 xl:px-5">
+      <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor"><path d="M7 3.5 21 12 7 20.5Z" /></svg>
+      {english ? (
+        <>
+          <span class="hidden min-[375px]:inline">Watch Lab Introduction</span>
+          <span class="min-[375px]:hidden">Watch Lab Film</span>
+        </>
+      ) : "認識 iCPS Lab"}
+      <time datetime="PT4M42S" class="border-l border-white/40 pl-2 text-xs tabular-nums text-blue-50">{film.duration}</time>
+    </a>
+    <a href="#featured-works" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 transition-colors hover:border-blue-300 hover:text-blue-700 xl:px-5">
+      {english ? "Featured Systems" : "查看亮點作品"}
+      <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 5v14m7-7-7 7-7-7" />
+      </svg>
+    </a>
+    <dialog id="lab-film-dialog" closedby="any" aria-labelledby="lab-film-title"
+      class="fixed m-auto max-h-[96dvh] max-w-none overflow-auto rounded-xl bg-slate-950 text-white shadow-2xl">
+      <div class="flex items-center justify-between gap-2 py-1 pl-4 pr-2 sm:pl-6">
+        <h2 id="lab-film-title" class="text-sm font-bold sm:text-base">{title}</h2>
+        <form method="dialog">
+          <button type="submit" autofocus aria-label={closeLabel} title={closeLabel}
+            class="grid h-11 w-11 place-items-center rounded-full hover:bg-white/15">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </form>
+      </div>
+      <div data-video-screen class="relative aspect-video bg-black"></div>
+      <div class="flex min-h-11 items-center justify-between gap-2 px-4 text-xs sm:px-6 sm:text-sm">
+        <span class="text-slate-300">{english ? "English & Chinese subtitles" : "中英雙語字幕"}</span>
+        <a class="inline-flex min-h-11 shrink-0 items-center font-bold text-cyan-300 hover:underline" href={trigger.href} target="_blank" rel="noopener" aria-label={youtubeLabel}>
+          <span class="hidden sm:inline">{youtubeLabel}</span>
+          <span class="sm:hidden">YouTube</span><span aria-hidden="true" class="ml-1">↗</span>
+        </a>
+      </div>
+    </dialog>
+  </div>
+) : (
+  <section id="lab-intro" aria-labelledby="lab-intro-title"
+    class="grid scroll-mt-28 items-center gap-6 lg:grid-cols-[1fr_2fr] lg:gap-12">
+    <div>
+      <p class="mb-4 flex items-center gap-3 text-xs font-black uppercase text-blue-700">
+        <span class="h-1 w-10 bg-blue-600" aria-hidden="true"></span>
+        {english ? "Lab introduction" : "實驗室介紹影片"}
+      </p>
+      <h2 id="lab-intro-title" class="text-3xl font-black text-slate-950 sm:text-4xl xl:text-5xl">
+        {english ? "Inside iCPS Lab" : "走進 iCPS Lab"}
+      </h2>
+      <p class="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg sm:leading-relaxed">
+        {english
+          ? "Join Professor Wan-Jung Chang and his students as they track movement in the lab, test AI on production lines and build prototypes together."
+          : "跟著張萬榮教授與學生，從實驗室裡的步態量測走到工廠產線，看看團隊如何一起設計原型、測試 AI 模型。"}
+      </p>
+      <p class="mt-5 border-t border-slate-200 pt-4 text-sm font-medium text-slate-600">
+        {english ? "English audio · English and Chinese subtitles" : "英語旁白 · 繁體中文與英文字幕"}
+      </p>
+    </div>
+    <div class="relative aspect-video rounded-2xl bg-slate-950 shadow-xl shadow-slate-900/15">
+      <a {...trigger} data-video-class="absolute inset-0 h-full w-full rounded-2xl"
+        aria-label={`${english ? "Play" : "播放"} ${title} (${film.duration})`}
+        class="group absolute inset-0 overflow-hidden rounded-2xl text-white">
+        <img src={film.poster} alt="" width="1280" height="720" loading="lazy" decoding="async"
+          class="h-full w-full object-cover" />
+        <span class="film-controls absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 px-4 pb-3 sm:px-7 sm:pb-6">
+          <span class="flex items-center gap-3 text-sm font-bold sm:text-base">
+            <span class="grid h-10 w-10 place-items-center rounded-full bg-white text-blue-700 transition-colors group-hover:bg-cyan-300 sm:h-14 sm:w-14">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="h-1/2 w-1/2" fill="currentColor"><path d="M7 3.5 21 12 7 20.5Z" /></svg>
+            </span>
+            {english ? "Play film" : "播放影片"}
+          </span>
+          <time datetime="PT4M42S" class="py-2.5 text-sm font-bold tabular-nums sm:py-4 sm:text-base">{film.duration}</time>
+        </span>
+      </a>
+    </div>
+  </section>
+)}
+
+<style>
+  #lab-film-dialog { width: min(960px, 94vw, calc((96dvh - 104px) * 16 / 9)); }
+  #lab-film-dialog::backdrop { background: rgb(2 6 23 / 85%); }
+  :global(html:has(#lab-film-dialog[open])) { overflow: hidden; }
+  /* Keep the controls over the subtitle strip, below the team in the still. */
+  .film-controls {
+    height: 40%;
+    background: linear-gradient(transparent, #071827 55%);
+  }
+</style>

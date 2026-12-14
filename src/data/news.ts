@@ -2154,6 +2154,10 @@ export const newsData: NewsItem[] = [
         iCPS Lab 智慧型網宇實體系統實驗室持續招收對人工智慧、智慧物聯網、智慧醫療、邊緣運算、智慧製造、擴增實境，以及 Agentic AI / AI Agents 應用有興趣的博士生、碩士生與大學部專題生。
       </p>
 
+      <a href="/about#lab-intro" class="inline-block mb-4 font-medium text-blue-700 underline underline-offset-4 hover:text-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600">
+        觀看實驗室介紹影片（4:42）
+      </a>
+
       <div class="mb-4">
         <h4 class="font-bold text-blue-800 mb-2 border-l-2 border-blue-500 pl-2">🔬 實驗室重點研究方向：</h4>
         <p>
@@ -2203,6 +2207,10 @@ export const newsData: NewsItem[] = [
       <p class="text-base font-bold text-slate-900 mb-4">
         The iCPS Lab, Intelligent Cyber-Physical Systems Laboratory, is recruiting PhD students, master's students, and undergraduate project students who are interested in artificial intelligence, AIoT, smart healthcare, edge computing, smart manufacturing, augmented reality, and Agentic AI / AI Agents applications. International students are also very welcome to contact us.
       </p>
+
+      <a href="/en/about#lab-intro" class="inline-block mb-4 font-medium text-blue-700 underline underline-offset-4 hover:text-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600">
+        Watch the lab introduction (4:42)
+      </a>
 
       <div class="mb-4">
         <h4 class="font-bold text-blue-800 mb-2 border-l-2 border-blue-500 pl-2">Research Focus</h4>

@@ -6,7 +6,12 @@
     let source: URL;
     try { source = new URL(trigger.dataset.videoSrc ?? ""); } catch { return; }
     if (source.protocol !== "https:" || !["youtube.com", "www.youtube.com", "www.youtube-nocookie.com"].includes(source.hostname) || !/^\/embed\/[A-Za-z0-9_-]{11}$/.test(source.pathname)) return;
+    const modal = trigger.getAttribute("aria-haspopup") === "dialog";
+    const dialog = modal ? document.getElementById(trigger.getAttribute("aria-controls") ?? "") as HTMLDialogElement | null : null;
+    const screen = dialog?.querySelector("[data-video-screen]");
+    if (modal && (!dialog?.showModal || !screen)) return;
     event.preventDefault();
+    trigger.dispatchEvent(new Event("video:play", { bubbles: true }));
     source.searchParams.set("autoplay", "1");
     const frame = document.createElement("iframe");
     frame.src = source.href;
@@ -18,6 +23,15 @@
     frame.style.border = "0";
     const describedBy = trigger.getAttribute("aria-describedby");
     if (describedBy) frame.setAttribute("aria-describedby", describedBy);
+    if (dialog && screen) {
+      dialog.showModal();
+      screen.replaceChildren(frame);
+      dialog.addEventListener("close", () => {
+        screen.replaceChildren();
+        trigger.focus({ preventScroll: true });
+      }, { once: true });
+      return;
+    }
     trigger.replaceWith(frame);
     frame.focus();
   });

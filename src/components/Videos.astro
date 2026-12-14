@@ -1,5 +1,5 @@
 ---
-import { videoCategories, videos } from "../data/videos";
+import { labIntroFilm, videoCategories, videos } from "../data/videos";
 
 interface Props {
   lang?: "zh" | "en";
@@ -21,6 +21,10 @@ const groups = videoCategories
     };
   })
   .filter(group => group.items.length);
+// Lead the full library with the lab film, keeping recent projects first on Home.
+if (!compact) {
+  groups.sort((a, b) => Number(b.id === labIntroFilm.category) - Number(a.id === labIntroFilm.category));
+}
 const filters = groups.map(({ id, label, items }) => ({ id, label, count: items.length }));
 const choices = compact ? filters : [{ id: "all", label: isEnglish ? "All" : "全部", count: videos.length }, ...filters];
 const GroupHeading = compact ? "h3" : "h2";
@@ -70,10 +74,11 @@ const CardHeading = compact ? "h4" : "h3";
         </GroupHeading>
         <div class:list={[
           "grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6",
-          id === "projects" && !compact ? "lg:grid-cols-4" : id !== "tours" && "lg:grid-cols-3",
+          id === "projects" && !compact ? "lg:grid-cols-4" : "lg:grid-cols-3",
         ]}>
           {items.map(video => {
             const title = isEnglish ? video.titleEn : video.title;
+            const intro = video === labIntroFilm;
             return (
               <article class:list={[
                 "relative min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md",
@@ -90,9 +95,16 @@ const CardHeading = compact ? "h4" : "h3";
                     aria-label={`${isEnglish ? "Play video" : "播放影片"}: ${title}`}
                   >
                     <span class="relative block h-full overflow-hidden rounded-xl bg-slate-900">
-                      <img src={`https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`} alt="" width="480" height="360" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-300 group-hover/play:scale-105" />
+                      <img src={intro ? labIntroFilm.poster : `https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`} alt="" width="480" height="360" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-300 group-hover/play:scale-105" />
+                      {intro && (
+                        <span class:list={[
+                          "absolute inset-x-0 bottom-0 flex h-[40%] items-end bg-gradient-to-t from-slate-950 via-slate-950 p-3 text-xs font-semibold tabular-nums text-white",
+                          compact && "max-sm:p-1.5 max-sm:text-[10px]",
+                        ]}>{labIntroFilm.duration}</span>
+                      )}
                       <span class:list={[
-                        "absolute bottom-3 right-3 grid h-9 w-9 place-items-center rounded-full bg-slate-950/90 text-white shadow-md transition-colors group-hover/play:bg-blue-700",
+                        "absolute bottom-3 right-3 grid h-9 w-9 place-items-center rounded-full shadow-md transition-colors group-hover/play:bg-blue-700 group-hover/play:text-white",
+                        intro ? "bg-white text-blue-700" : "bg-slate-950/90 text-white",
                         compact && "max-sm:bottom-1.5 max-sm:right-1.5 max-sm:h-6 max-sm:w-6",
                       ]} aria-hidden="true">
                         <svg class="h-1/2 w-1/2" viewBox="0 0 24 24" fill="currentColor"><path d="M7 3.5 21 12 7 20.5Z" /></svg>
@@ -124,13 +136,12 @@ const CardHeading = compact ? "h4" : "h3";
       active = undefined;
     }
 
-    library.addEventListener("click", event => {
-      if (!(event.target instanceof Element) || event.defaultPrevented || event.button !== 0 ||
-          event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      const link = event.target.closest<HTMLAnchorElement>("[data-video-trigger]");
-      if (!link?.parentElement) return;
+    document.addEventListener("video:play", event => {
       stopVideo();
-      active = { link, screen: link.parentElement };
+      const link = event.target;
+      if (link instanceof HTMLAnchorElement && link.parentElement && library.contains(link)) {
+        active = { link, screen: link.parentElement };
+      }
     });
 
     function select(selected: HTMLButtonElement) {

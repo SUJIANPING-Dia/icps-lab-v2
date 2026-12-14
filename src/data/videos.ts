@@ -12,7 +12,19 @@ export type VideoItem = {
   category: (typeof videoCategories)[number]["id"];
 };
 
+export const labIntroFilm = {
+  title: "走進高科大 iCPS Lab｜實驗室介紹",
+  titleEn: "Inside iCPS Lab at NKUST",
+  youtubeId: "KxdCegvZz4I",
+  category: "tours",
+  duration: "4:42",
+  get poster() {
+    return `https://i.ytimg.com/vi/${this.youtubeId}/maxres3.jpg`;
+  },
+} as const;
+
 export const videos: VideoItem[] = [
+  labIntroFilm,
   {
     title: "ToF-POSE｜飛時測距人體姿態估測與動作辨識",
     titleEn: "ToF-POSE | Pose Estimation and Activity Recognition with Depth Images",
