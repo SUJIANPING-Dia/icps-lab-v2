@@ -444,18 +444,12 @@ const bodyClass = "bg-[#f8fafc] text-slate-800 font-sans antialiased selection:b
         </div>
       </section>
 
-      <!-- Videos 外部元件：保留功能，改善視覺容器 -->
       <section id="videos" class="scroll-mt-24" data-reveal="up">
-        <div class="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <div>
-            <span class="inline-flex items-center px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-black tracking-widest uppercase border border-indigo-100">Media</span>
-            <h2 class="mt-4 text-3xl sm:text-4xl font-black text-slate-950 tracking-tight">Videos</h2>
-          </div>
-
+        <div class="mb-8">
+          <span class="inline-flex items-center px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-black tracking-widest uppercase border border-indigo-100">Media</span>
+          <h2 class="mt-4 text-3xl sm:text-4xl font-black text-slate-950 tracking-tight">Videos</h2>
         </div>
-        <div class="rounded-[2rem] bg-white/85 backdrop-blur-xl border border-white shadow-[0_18px_60px_rgba(15,23,42,0.07)] p-4 sm:p-6 lg:p-8 overflow-hidden">
-          <Videos lang="en" sectionId="home-videos" />
-        </div>
+        <Videos compact lang="en" sectionId="home-videos" />
       </section>
 
     </div>

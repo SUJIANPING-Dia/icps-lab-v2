@@ -1,50 +1,150 @@
 ---
-import { videos } from "../data/videos";
+import { videoCategories, videos } from "../data/videos";
 
 interface Props {
   lang?: "zh" | "en";
   sectionId?: string;
+  compact?: boolean;
 }
 
-const { lang = "zh", sectionId = "videos" } = Astro.props;
+const { lang = "zh", sectionId = "videos", compact = false } = Astro.props;
 const isEnglish = lang === "en";
-const sectionTitle = isEnglish ? "Media" : "影音專區";
-const sectionSubtitle = "Featured Videos";
-const getDisplayTitle = (video: typeof videos[number]) => isEnglish ? video.titleEn ?? video.title : video.title;
+const groups = videoCategories
+  .filter(({ id }) => !compact || id === "projects" || id === "tours")
+  .map(category => {
+    const items = videos.filter(video => video.category === category.id);
+    const latest = compact && category.id === "projects";
+    return {
+      id: category.id,
+      label: latest ? (isEnglish ? "Latest projects" : "最新作品") : category[lang],
+      items: latest ? items.slice(0, 6) : items,
+    };
+  })
+  .filter(group => group.items.length);
+const filters = groups.map(({ id, label, items }) => ({ id, label, count: items.length }));
+const choices = compact ? filters : [{ id: "all", label: isEnglish ? "All" : "全部", count: videos.length }, ...filters];
+const GroupHeading = compact ? "h3" : "h2";
+const CardHeading = compact ? "h4" : "h3";
 ---
 
-<section id={sectionId} class="scroll-mt-24">
-  <!-- 標題區塊 -->
-  <div class="flex flex-wrap items-center gap-4 mb-10">
-    <h2 class="text-3xl font-bold text-slate-800 tracking-tight">{sectionTitle}</h2>
-    <div class="h-px flex-1 bg-slate-200"></div>
-    <span class="text-sm font-semibold text-blue-600 tracking-widest uppercase hidden sm:inline">{sectionSubtitle}</span>
+<div id={sectionId} data-video-library class="group/library scroll-mt-24">
+  <div class="mb-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+    <div data-video-controls hidden>
+      <div role="group" aria-label={isEnglish ? "Video categories" : "影片分類"} class="flex flex-wrap gap-2">
+        {choices.map(({ id, label, count }, index) => (
+          <button
+            type="button"
+            data-video-filter={id}
+            aria-pressed={index === 0}
+            aria-controls={`${sectionId}-groups`}
+            class:list={[
+              "group/filter inline-flex min-h-11 items-center rounded-full border border-slate-200 bg-white font-bold text-slate-700 transition-colors hover:border-blue-400 hover:text-blue-700 aria-pressed:border-slate-950 aria-pressed:bg-slate-950 aria-pressed:text-white sm:gap-2 sm:px-4 sm:text-sm",
+              compact ? "gap-2 px-3 text-sm" : "gap-1 px-2 text-[13px]",
+            ]}
+          >
+            {label}
+            <span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-xs font-bold tabular-nums text-slate-600 group-aria-pressed/filter:bg-white/20 group-aria-pressed/filter:text-white sm:px-2">{count}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+    {compact && (
+      <a href={isEnglish ? "/en/videos" : "/videos"} class="inline-flex min-h-11 items-center gap-2 font-bold text-sm text-blue-700 hover:text-blue-900 hover:underline">
+        {isEnglish ? `View all ${videos.length} videos` : `查看全部 ${videos.length} 支影片`}
+        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 12h16m-7-7 7 7-7 7" />
+        </svg>
+      </a>
+    )}
   </div>
 
-  <!-- 影片網格區塊：設定 lg:grid-cols-3 讓大螢幕一排顯示 3 個 -->
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-    {videos.map((video) => (
-      <div class="rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 bg-slate-100">
-        <!-- 保留影片外框的圓角與陰影。 -->
-        <!-- 16:9 完美比例的 YouTube 嵌入框 -->
-        <div class="aspect-video relative">
-          <a
-            class="absolute inset-0 w-full h-full flex items-center justify-center overflow-hidden bg-slate-950 text-white"
-            href={`https://www.youtube.com/watch?v=${video.youtubeId}`}
-            data-video-trigger
-            data-video-src={`https://www.youtube.com/embed/${video.youtubeId}`}
-            data-video-title={getDisplayTitle(video)}
-            data-video-class="absolute inset-0 w-full h-full"
-            aria-label={`${isEnglish ? "Play video" : "播放影片"}: ${getDisplayTitle(video)}`}
-          >
-            <img src={`https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`} alt="" width="480" height="360" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover opacity-60" />
-            <span class="relative z-10 rounded-full bg-slate-950/90 px-5 py-3 text-sm font-bold"><span aria-hidden="true">▶ </span>{isEnglish ? "Play video" : "播放影片"}</span>
-          </a>
+  <div id={`${sectionId}-groups`} class="grid gap-12">
+    {groups.map(({ id, label, items }) => (
+      <section data-video-group={id} aria-labelledby={`${sectionId}-${id}`}>
+        <GroupHeading id={`${sectionId}-${id}`} class:list={[
+          "mb-5 flex items-center gap-4 text-2xl font-black tracking-tight text-slate-950",
+          compact && "group-data-[enhanced]/library:sr-only",
+        ]}>
+          {label}
+          <span class="h-px flex-1 bg-slate-200" aria-hidden="true"></span>
+        </GroupHeading>
+        <div class:list={[
+          "grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6",
+          id === "projects" && !compact ? "lg:grid-cols-4" : id !== "tours" && "lg:grid-cols-3",
+        ]}>
+          {items.map(video => {
+            const title = isEnglish ? video.titleEn : video.title;
+            return (
+              <article class:list={[
+                "relative min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md",
+                compact && "grid grid-cols-[38%_minmax(0,1fr)] items-center has-[iframe]:block sm:block",
+              ]}>
+                <div class="aspect-video w-full">
+                  <a
+                    href={`https://www.youtube.com/watch?v=${video.youtubeId}`}
+                    class="group/play block h-full rounded-xl after:absolute after:inset-0 after:rounded-2xl"
+                    data-video-trigger
+                    data-video-src={`https://www.youtube.com/embed/${video.youtubeId}`}
+                    data-video-title={title}
+                    data-video-class="block aspect-video h-full w-full rounded-xl"
+                    aria-label={`${isEnglish ? "Play video" : "播放影片"}: ${title}`}
+                  >
+                    <span class="relative block h-full overflow-hidden rounded-xl bg-slate-900">
+                      <img src={`https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`} alt="" width="480" height="360" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-300 group-hover/play:scale-105" />
+                      <span class:list={[
+                        "absolute bottom-3 right-3 grid h-9 w-9 place-items-center rounded-full bg-slate-950/90 text-white shadow-md transition-colors group-hover/play:bg-blue-700",
+                        compact && "max-sm:bottom-1.5 max-sm:right-1.5 max-sm:h-6 max-sm:w-6",
+                      ]} aria-hidden="true">
+                        <svg class="h-1/2 w-1/2" viewBox="0 0 24 24" fill="currentColor"><path d="M7 3.5 21 12 7 20.5Z" /></svg>
+                      </span>
+                    </span>
+                  </a>
+                </div>
+                <CardHeading class="text-balance break-words p-3 text-sm font-bold leading-relaxed text-slate-900 sm:p-4">{title}</CardHeading>
+              </article>
+            );
+          })}
         </div>
-        <div class="p-4 bg-white border-t border-slate-200">
-          <h3 class="text-sm font-bold text-slate-800 leading-snug">{getDisplayTitle(video)}</h3>
-        </div>
-      </div>
+      </section>
     ))}
   </div>
-</section>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-video-library]").forEach(library => {
+    const buttons = library.querySelectorAll<HTMLButtonElement>("[data-video-filter]");
+    if (!buttons.length) return;
+    const groups = library.querySelectorAll<HTMLElement>("[data-video-group]");
+    // LazyVideo replaces the clicked link with an iframe. Restore it before
+    // starting another video or hiding the active category.
+    let active: { link: HTMLAnchorElement; screen: HTMLElement } | undefined;
+
+    function stopVideo() {
+      if (active && !active.link.isConnected) active.screen.replaceChildren(active.link);
+      active = undefined;
+    }
+
+    library.addEventListener("click", event => {
+      if (!(event.target instanceof Element) || event.defaultPrevented || event.button !== 0 ||
+          event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest<HTMLAnchorElement>("[data-video-trigger]");
+      if (!link?.parentElement) return;
+      stopVideo();
+      active = { link, screen: link.parentElement };
+    });
+
+    function select(selected: HTMLButtonElement) {
+      const category = selected.dataset.videoFilter;
+      buttons.forEach(button => button.setAttribute("aria-pressed", String(button === selected)));
+      groups.forEach(group => {
+        group.hidden = category !== "all" && group.dataset.videoGroup !== category;
+      });
+      if (active?.screen.closest("[hidden]")) stopVideo();
+    }
+
+    buttons.forEach(button => button.addEventListener("click", () => select(button)));
+    select(buttons[0]);
+    library.dataset.enhanced = "";
+    library.querySelector<HTMLElement>("[data-video-controls]")!.hidden = false;
+  });
+</script>

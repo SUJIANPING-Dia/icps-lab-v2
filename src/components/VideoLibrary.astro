@@ -1,0 +1,36 @@
+---
+import Videos from "./Videos.astro";
+
+interface Props {
+  lang: "zh" | "en";
+}
+
+const { lang } = Astro.props;
+const isEnglish = lang === "en";
+---
+
+<main class="min-h-screen">
+  <header class="relative isolate overflow-hidden bg-slate-950 text-white">
+    <img
+      src="/images/taiwan-innotech-expo-2026-gaitmirror-presentation.jpg"
+      alt=""
+      class="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover object-[center_48%] sm:w-2/3 lg:w-1/2 [mask-image:linear-gradient(to_right,transparent,black_45%)]"
+    />
+    <div class="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950 via-slate-950/90 to-slate-950/50 sm:to-blue-950/20" aria-hidden="true"></div>
+    <div class="mx-auto max-w-7xl px-6 py-10 sm:py-14 lg:py-16">
+      <p class="flex items-center gap-3 text-xs font-bold tracking-[0.2em] text-cyan-300">
+        <span class="h-0.5 w-8 bg-cyan-400" aria-hidden="true"></span>
+        iCPS Lab · MEDIA LIBRARY
+      </p>
+      <h1 class="mt-4 text-4xl font-black tracking-tight sm:text-5xl">{isEnglish ? "Videos" : "影音專區"}</h1>
+      <p class="mt-4 max-w-xl text-balance leading-relaxed text-slate-200 sm:w-3/5 sm:text-lg">
+        {isEnglish
+          ? "Tour the lab and see how our teams use AI to measure knee reflexes and inspect food packaging."
+          : "走進實驗室，看看研究團隊如何用 AI 量測膝反射、檢查食品包裝。"}
+      </p>
+    </div>
+  </header>
+  <div id="main-content" class="mx-auto max-w-7xl px-6 py-8 sm:py-10">
+    <Videos lang={lang} />
+  </div>
+</main>
