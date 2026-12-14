@@ -3,6 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { spaceExhibits } from "../data/spaceExhibits.ts";
 import Navbar from "./Navbar.astro";
 import Footer from "./Footer.astro";
+import SpaceTourFilm from "./SpaceTourFilm.astro";
 import "../styles/space-tour.css";
 
 interface Props {
@@ -15,10 +16,11 @@ const exhibitNumber = (id: number) => String(id).padStart(2, "0");
 const copy = isEnglish ? {
   title: "Exhibition Space 3D Tour",
   heading: "iCPS Lab Exhibition Space",
-  description: "Explore the iCPS Lab exhibition space at Kaohsiung Municipal Kaohsiung Industrial High School in an interactive 3D tour.",
+  description: "Explore eight smart healthcare projects from iCPS Lab in NKUST’s Department of Electronic Engineering, including iMirror’s gait analysis and seven fitness tests.",
+  intro: "Explore eight projects, from ear imaging to gait analysis and seven fitness tests.",
   school: "Kaohsiung Municipal Kaohsiung Industrial High School",
   address: "No. 419, Jiangong Rd., Baozhu Vil., Sanmin Dist., Kaohsiung City, Taiwan",
-  tour: "3D Walkthrough",
+  tour: "NKUST Electronic Engineering · 3D Walkthrough",
   exhibits: "Exhibits",
   exhibitLabel: "Exhibit",
   poster: "Project poster in Chinese",
@@ -57,10 +59,11 @@ const copy = isEnglish ? {
 } : {
   title: "展示空間 3D 導覽",
   heading: "iCPS Lab 展示空間",
-  description: "透過 3D 導覽探索位於高雄市立高雄高級工業職業學校校內的 iCPS Lab 展示空間。",
+  description: "走進國立高雄科技大學電子工程系 iCPS Lab 的 3D 展間，探索八件智慧醫療作品，看看 iMirror 如何分析步態並引導七項體適能測試。",
+  intro: "走訪八件智慧醫療作品，從耳鏡影像辨識到步態分析與七項體適能測試。",
   school: "高雄市立高雄高級工業職業學校",
   address: "高雄市三民區寶珠里建工路419號",
-  tour: "3D 步行導覽",
+  tour: "高科大電子工程系 · 3D 步行導覽",
   exhibits: "作品目錄",
   exhibitLabel: "作品",
   poster: "作品海報",
@@ -137,11 +140,9 @@ const icon = (name: keyof typeof icons) =>
         <div>
           <p class="tour-kicker"><Fragment set:html={icon("cube")} />{copy.tour}</p>
           <h1>{copy.heading}</h1>
+          <p class="mt-2 max-w-xl text-sm leading-relaxed text-slate-600">{copy.intro}</p>
         </div>
-        <div class="tour-location">
-          <Fragment set:html={icon("pin")} />
-          <div><strong>{copy.school}</strong><address>{copy.address}</address></div>
-        </div>
+        <SpaceTourFilm lang={lang} />
       </header>
       <p id="public-view-status" role="status" hidden></p>
         <div class="space-editor" id="editor-tools" role="group" aria-label={copy.changes} hidden>
@@ -262,7 +263,7 @@ const icon = (name: keyof typeof icons) =>
           <div class="detail-body" tabindex="-1">
             <p class="tour-kicker" id="work-code"></p>
             <h2 id="work-title" aria-live="polite"></h2>
-            <p id="work-description"></p>
+            <p id="work-description" class="whitespace-pre-line text-pretty"></p>
             <figure>
               <img id="work-figure" alt="" decoding="async" />
               <figcaption id="work-caption"></figcaption>
@@ -308,14 +309,18 @@ const icon = (name: keyof typeof icons) =>
         </dialog>
       </div>
       <div class="tour-foot">
+        <div class="tour-location">
+          <Fragment set:html={icon("pin")} />
+          <div><strong>{copy.school}</strong><address>{copy.address}</address></div>
+        </div>
         <button id="layout-mode" type="button" aria-pressed="false" aria-controls="editor-tools layout-tools room-stage">{copy.edit}</button>
       </div>
       <noscript>
-        <style is:inline>.tour-frame, .tour-foot { display:none; }</style>
+        <style is:inline>.tour-frame, #layout-mode { display:none; }</style>
         <p>{copy.enableJs}</p>
         {spaceExhibits.map(work => (
           <article class="my-6"><h2 class="font-bold">{work[lang].title}</h2>
-            <p>{work[lang].description}</p><a class="underline" href={work.poster}>{copy.poster}</a>
+            <p class="whitespace-pre-line">{work[lang].description}</p><a class="underline" href={work.poster}>{copy.poster}</a>
           </article>
         ))}
       </noscript>

@@ -16,18 +16,19 @@
 .tour :is(button, summary, a, canvas):focus-visible, .space-login :focus-visible {
   outline: 3px solid #17c8bf; outline-offset: -3px;
 }
-.tour-heading, .tour-location, .tour-kicker, .tour-bottom, .tour-hud, .detail-paging, .tour-dialog header {
+.tour-heading, .tour-foot, .tour-location, .tour-kicker, .tour-bottom, .tour-hud, .detail-paging, .tour-dialog header {
   display: flex; justify-content: space-between; align-items: center; gap: 1rem;
 }
-.tour-heading { padding: clamp(20px, 3vh, 38px) 4px; align-items: flex-end; }
+.tour-heading { padding: clamp(16px, 2.6vh, 32px) 4px; }
 .tour h1 { font-size: clamp(1.65rem, 2.55vw, 2.65rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.18; }
 .tour-kicker { justify-content: start; gap: 7px; color: var(--teal); letter-spacing: .13em; font-weight: 700; font-size: 13px; margin-bottom: 7px; }
 .tour-kicker svg { width: 17px; }
-.tour-location { align-items: flex-start; font-size: 14px; gap: 9px; padding-bottom: 2px; }
+.tour-location { align-items: flex-start; font-size: 13px; gap: 7px; color: #54666d; }
 .tour-location svg { flex-shrink: 0; color: var(--teal); }
-.tour-location address { margin-top: 3px; font-style: normal; font-size: 13px; color: #54666d; }
+.tour-location > div { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.tour-location address { font-style: normal; }
 .tour-frame {
-  isolation: isolate; display: flex; position: relative; height: clamp(470px, calc(100svh - 254px), 940px);
+  isolation: isolate; display: flex; position: relative; height: clamp(380px, calc(100svh - 235px), 940px);
   border-radius: 18px; overflow: hidden; background: #f2f5f5; box-shadow: 0 10px 30px #1332370d;
 }
 .tour-frame.expanded { position: fixed; inset: 0; z-index: 1000; height: 100dvh; border-radius: 0; }
@@ -77,8 +78,8 @@ html:has(.tour-frame.expanded), html:has(.tour-dialog[open]) { overflow: hidden;
 }
 .exhibit-marker:is(:hover,:focus-visible) span, [data-mode=top] .exhibit-marker span { background: var(--teal); color: white; box-shadow: 0 0 0 2px white, 0 4px 12px #10232733; }
 .exhibit-marker:is(:hover,:focus-visible) span { transform: scale(1.13); }
-.tour-foot { text-align: right; margin-top: 5px; }
-.tour-foot button { font-size: 13px; color: #54666d; font-weight: 500; }
+.tour-foot { margin: 10px 4px 0; }
+.tour-foot button { flex: none; font-size: 13px; color: #54666d; font-weight: 500; }
 .tour-frame[data-mode=inspect] .space-stage { background: radial-gradient(ellipse at 50% 32%, #fff, #e1e9eb); }
 .tour-frame:is([data-mode=inspect],[data-mode=top],[data-mode=orbit],[data-mode=layout]) .tour-bottom { background: none; padding-top: 0; }
 .tour-frame:is([data-mode=inspect],[data-mode=top],[data-mode=orbit],[data-mode=layout]) #view-hint {
@@ -122,12 +123,14 @@ html:has(.tour-frame.expanded), html:has(.tour-dialog[open]) { overflow: hidden;
 }
 @media (max-width: 760px) {
   .tour { width: calc(100% - 28px); }
-  .tour-heading { align-items: flex-start; flex-direction: column; gap: 11px; padding: 18px 3px; }
-  .tour-location { font-size: 13px; gap: 5px; }
-  .tour-location address { margin-top: 0; font-size: 12px; }
+  .tour-heading { align-items: stretch; flex-direction: column; gap: 12px; padding: 14px 3px; }
+  .tour-heading .tour-kicker { letter-spacing: .04em; }
+  .tour-foot { flex-wrap: wrap; gap: 4px 12px; }
+  .tour-foot button { margin-left: auto; }
+  .tour-location { font-size: 12px; gap: 5px; }
   .tour-location svg { width: 16px; }
   .tour-kicker { font-size: 12px; margin-bottom: 4px; }
-  .tour-frame { border-radius: 13px; height: clamp(390px, calc(100svh - 260px), 670px); }
+  .tour-frame { border-radius: 13px; height: clamp(340px, calc(100svh - 304px), 670px); }
   .tour-frame[data-mode=inspect] { flex-direction: column; height: auto; }
   .tour-frame.expanded[data-mode=inspect] { height: 100dvh; }
   .tour-frame[data-mode=inspect] .space-stage { flex: none; height: clamp(270px, 45svh, 450px); }
@@ -147,6 +150,8 @@ html:has(.tour-frame.expanded), html:has(.tour-dialog[open]) { overflow: hidden;
   .tour [data-mode=top] .exhibit-marker { min-height: 35px; min-width: 35px; }
 }
 @media (max-width: 375px) {
+  .tour[data-lang=en] h1 { font-size: 7vw; }
+  .tour-heading .tour-kicker { font-size: 11px; letter-spacing: normal; }
   .tour .tour-catalogue { padding: 0 10px; }
   .tour .tour-catalogue span { display: none; }
   .tour-bottom { gap: 8px; }

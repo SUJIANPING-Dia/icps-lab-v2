@@ -66,8 +66,14 @@ const works: Exhibit[] = [
   {
     id: 8, code: "iMirror", zone: "training", position: [2.99, 1.48, -3.43], facing: -Math.PI / 2, anchor: null,
     figureCaption: { zh: "步行時的腳步與追蹤到的關節點", en: "Foot placement and tracked joints during walking" },
-    zh: { title: "互動式健康魔鏡", description: "使用者在鏡前步行或進行體適能測試，鏡頭追蹤關節動作，並在鏡面呈現步長、步速或動作次數等回饋。" },
-    en: { title: "An interactive smart mirror for health", description: "A camera tracks joints during walking and fitness tests. The mirror displays measurements such as step length, walking speed and repetition count." },
+    zh: {
+      title: "步態分析與體適能智慧魔鏡",
+      description: "在 iMirror 前走幾步，鏡面就會顯示步長與步速。選擇體適能模式後，魔鏡會引導你完成七項體適能測試，追蹤關節動作並即時顯示結果。\n\n計次｜手臂屈舉、30 秒坐站、2 分鐘原地踏步\n測量距離｜椅上坐姿體前彎、抓背測試\n計時｜單腳站立、8 英呎起身繞行",
+    },
+    en: {
+      title: "Smart mirror for gait and fitness assessment",
+      description: "Walk in front of iMirror to see your step length and walking speed. In fitness mode, the mirror guides you through seven fitness tests, tracks your movements and shows your results in real time.\n\nRepetitions · Arm curl, 30-second chair stand and 2-minute step test\nDistance · Chair sit-and-reach and back scratch\nTime · Single-leg stand and 8-foot up-and-go",
+    },
   },
 ];
 

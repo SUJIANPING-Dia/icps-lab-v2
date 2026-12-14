@@ -1,0 +1,137 @@
+---
+interface Props {
+  lang: "zh" | "en";
+}
+
+const { lang } = Astro.props;
+const english = lang === "en";
+const films = {
+  zh: { id: "tPQKJpEXk58", locale: "zh-TW", label: "中文", audio: english ? "Chinese" : "中文旁白" },
+  en: { id: "xZinRSi2i7A", locale: "en", label: "English", audio: english ? "English" : "英文旁白" },
+};
+const versions = [films[lang], english ? films.zh : films.en];
+const title = english ? "Video tour" : "展間導覽影片";
+const languages = english ? "Narration language" : "旁白語言";
+---
+
+<div class="tour-film">
+  <div class="film-card">
+    <div class="cover" aria-hidden="true">
+      <img src={`https://i.ytimg.com/vi/${films[lang].id}/mqdefault.jpg`} alt="" width="320" height="180" decoding="async" />
+      <svg viewBox="0 0 36 36" width="36" height="36" fill="none">
+        <circle cx="18" cy="18" r="18" fill="white" />
+        <path d="M15 11.5 25 18l-10 6.5Z" fill="currentColor" />
+      </svg>
+    </div>
+    <div class="film-copy">
+      <div class="film-heading"><strong>{title}</strong><time datetime="PT2M5S">2:05</time></div>
+      <div class="film-links" role="group" aria-label={languages}>
+        {versions.map(film => (
+          <a href={`https://www.youtube.com/watch?v=${film.id}`} data-film-id={film.id}
+            data-title={`iCPS Lab · ${title} (${film.audio})`}
+            aria-haspopup="dialog" aria-controls="tour-film-player">
+            <span class="sr-only">{english ? "Play the exhibition tour in " : "播放展間導覽影片，旁白語言為"}</span>
+            <span class="language-label" lang={film.locale}>{film.label}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <dialog id="tour-film-player" class="tour-dialog" aria-labelledby="tour-film-title" closedby="any">
+    <div class="player-bar">
+      <h2 id="tour-film-title">{title}</h2>
+      <form method="dialog">
+        <button type="submit" aria-label={english ? "Close video" : "關閉影片"}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 5l14 14M5 19 19 5" />
+          </svg>
+        </button>
+      </form>
+    </div>
+    <div class="film-screen"></div>
+    <div class="player-bar">
+      <div role="group" aria-label={languages} class="film-languages">
+        {versions.map(film => (
+          <button type="button" lang={film.locale} aria-pressed="false">{film.label}</button>
+        ))}
+      </div>
+      <a target="_blank" rel="noopener" title={english ? "Open in a new tab" : "另開分頁"}>
+        {english ? "Watch on YouTube" : "在 YouTube 觀看"} <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>("#tour-film-player")!;
+  const screen = dialog.querySelector(".film-screen")!;
+  const direct = dialog.querySelector("a")!;
+  const switches = dialog.querySelectorAll<HTMLButtonElement>(".film-languages button");
+  const links = document.querySelectorAll<HTMLAnchorElement>(".tour-film [data-film-id]");
+
+  function play(link: HTMLAnchorElement) {
+    if (!dialog.open) dialog.showModal();
+    if (screen.firstChild && direct.href === link.href) return;
+    switches.forEach((button, index) => button.setAttribute("aria-pressed", String(links[index] === link)));
+    direct.href = link.href;
+    const frame = document.createElement("iframe");
+    frame.title = link.dataset.title!;
+    frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.src = `https://www.youtube-nocookie.com/embed/${link.dataset.filmId}?autoplay=1&playsinline=1&rel=0`;
+    screen.replaceChildren(frame);
+  }
+
+  links.forEach((link, index) => {
+    link.addEventListener("click", event => {
+      if (!dialog.showModal || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      play(link);
+    });
+    switches[index].addEventListener("click", () => play(link));
+  });
+  dialog.addEventListener("close", () => screen.replaceChildren());
+</script>
+
+<style>
+  .tour-film { width: clamp(280px, 24vw, 320px); flex-shrink: 0; }
+  .film-card {
+    display: grid; grid-template-columns: 39% 1fr; position: relative; isolation: isolate;
+    overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: white;
+    box-shadow: 0 3px 10px #0d303509;
+  }
+  .cover { display: grid; place-items: center; position: relative; background: var(--ink); color: var(--teal); }
+  .cover img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: right; opacity: .8; }
+  .cover svg { position: relative; filter: drop-shadow(0 2px 6px #00192255); }
+  .film-copy { padding: 10px 13px 4px; }
+  .film-heading, .film-links, .player-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .film-heading { line-height: 20px; }
+  time { font-size: 12px; color: #54666d; font-variant-numeric: tabular-nums; }
+  .film-links a { display: grid; align-items: center; flex: 1; min-height: 44px; }
+  .film-links a:first-child::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+  .film-links a + a { position: relative; z-index: 2; }
+  .language-label {
+    background: #e8f4f2; border-radius: 7px; text-align: center; color: var(--teal);
+    font-weight: 700; font-size: 13px; line-height: 30px;
+  }
+  .film-links a:first-child .language-label, .film-languages button[aria-pressed=true] { background: var(--teal); color: white; }
+  .film-links a:hover .language-label { background: var(--ink); color: white; }
+  #tour-film-player { width: min(960px, 94vw, calc((96dvh - 120px) * 16 / 9)); max-height: 96dvh; }
+  .player-bar { padding: 7px 12px 7px 20px; flex-wrap: wrap; }
+  .player-bar button { border-radius: 9px; }
+  .player-bar a { padding: 11px 5px; font-weight: 600; color: var(--teal); }
+  .player-bar a:hover { text-decoration: underline; }
+  .film-languages { background: #edf3f4; border-radius: 9px; }
+  .film-languages button { padding-inline: 14px; }
+  .film-screen { aspect-ratio: 16 / 9; background: #071920; }
+  .film-screen :global(iframe) { display: block; width: 100%; height: 100%; border: 0; }
+  @media (max-width: 760px) {
+    .tour-film { width: 100%; }
+    .film-card { grid-template-columns: min(37%, 134px) 1fr; }
+    .film-copy { padding-inline: 10px; }
+    .player-bar { padding-inline: 8px; font-size: 13px; }
+    .film-languages button { padding-inline: 9px; }
+  }
+</style>
