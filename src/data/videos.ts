@@ -6,6 +6,16 @@ export type VideoItem = {
 
 export const videos: VideoItem[] = [
   {
+    title: "走進智慧醫療的未來｜高科大電子工程系 iCPS Lab 展示空間導覽（中文版）｜4K",
+    titleEn: "Inside Smart Healthcare | NKUST iCPS Lab Exhibition Tour (Chinese) | 4K",
+    youtubeId: "tPQKJpEXk58",
+  },
+  {
+    title: "走進智慧醫療的未來｜高科大電子工程系 iCPS Lab 展示空間導覽（英文版）｜4K",
+    titleEn: "Inside Smart Healthcare | NKUST iCPS Lab Exhibition Tour (English) | 4K",
+    youtubeId: "xZinRSi2i7A",
+  },
+  {
     title: "iMirror 步態分析+體適能偵測 Demo",
     titleEn: "iMirror Gait Analysis + Physical Fitness Detection Demo",
     youtubeId: "7-TLPOKCebc",
