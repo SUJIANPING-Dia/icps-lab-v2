@@ -16,6 +16,7 @@ export type NewsItem = {
 };
 
 export const englishNewsTitles: Record<string, string> = {
+  "2026-itri-smart-healthcare-base-visit": "ITRI Visits Our Lab's Smart Healthcare Demonstration Site",
   "2026-kaohsiung-smart-healthcare-showcase": "Our Lab Hosts Its First Smart Healthcare Showcase at Kaohsiung Industrial High School",
   "2026-vtca-best-presentation-awards": "Our Lab Presents 12 Papers and Wins Four Best Presentation Awards at VTCA 2026",
   "2026-nkust-flexible-salary-awards-wan-jung-chang": "Prof. Wan-Jung Chang Wins NKUST Flexible Salary Awards in All Four Categories",
@@ -52,6 +53,7 @@ export const englishNewsTitles: Record<string, string> = {
   "2026-master-student-recruitment": "Master's Student Recruitment Announcement",
 };
 export const getEnglishNewsTag = (slug: string) => {
+  if (slug === "2026-itri-smart-healthcare-base-visit") return "Visit";
   if (slug === "2026-kaohsiung-smart-healthcare-showcase") return "Visit";
   if (slug === "2026-vtca-best-presentation-awards") return "Award";
   if (slug === "2026-nkust-flexible-salary-awards-wan-jung-chang") return "Award";
@@ -131,6 +133,43 @@ export const prepareNewsContent = (content: string, lang: "zh" | "en", fallbackT
 };
 
 export const newsData: NewsItem[] = [
+  {
+    slug: "2026-itri-smart-healthcare-base-visit",
+    date: "2026.12.21",
+    tag: "交流參訪",
+    tagTheme: "text-purple-800 bg-purple-50 border-purple-200",
+    title: "工研院資通所參訪本實驗室智慧醫療實作基地，交流 AI 與智慧照護應用",
+    img: "/images/2026-itri-visit-group.jpg",
+    imgAlt: "工研院資通所參訪團與本實驗室團隊合影",
+    imgAltEn: "The ITRI delegation and our lab team in a group photo",
+    hideCoverCaption: true,
+    content: `
+      <p class="text-base font-semibold text-slate-900 mb-4 text-justify">2026 年 12 月 21 日，工業技術研究院（ITRI）資通所數位信任整合應用技術部團隊參訪本實驗室建置於高雄市立高雄高級工業職業學校（高雄高工）的「智慧醫療實作基地」。本實驗室透過研究簡報、系統展示與現場操作，分享近期研發成果，並與來訪團隊交流智慧醫療技術的實作與應用。</p>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/2026-itri-visit-briefing.jpg" alt="工研院資通所參訪團聆聽本實驗室的研究簡報" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">智慧醫療研究簡報</figcaption>
+      </figure>
+      <p class="mb-6 text-slate-700 text-justify">參訪期間，本實驗室介紹多模態視覺 AI 系統架構，說明影像分析與智慧感測如何結合，並展示智慧照護、復健評估與手術器械智慧辨識等研究。以手術器械辨識為例，團隊在展示台旁說明設備配置與操作方式，讓來賓了解研究原型如何從影像擷取到辨識結果呈現。</p>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/2026-itri-visit-demo.jpg" alt="本實驗室團隊在展示台旁向來賓解說系統操作" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">智慧醫療系統現場示範</figcaption>
+      </figure>
+      <p class="mb-6 text-slate-700 text-justify">對參與研發的同學而言，這次展示也是一次向外部研究團隊說明系統設計與應用構想的機會。本實驗室期待以智慧醫療實作基地為交流據點，持續與工研院探討技術驗證與合作的可能，讓研究成果更貼近醫療照護現場的需求。</p>
+    `,
+    contentEn: `
+      <p class="text-base font-semibold text-slate-900 mb-4 text-justify">On Dec 21, 2026, a team from the Industrial Technology Research Institute (ITRI) visited our lab's smart healthcare demonstration site at Kaohsiung Industrial High School. The visitors were from the department for integrated digital trust application technologies within ITRI's information and communications research unit. Through a research briefing, system demonstrations, and hands-on operation, our lab shared recent research and development results and exchanged ideas with the visitors on how to implement and apply smart healthcare technologies.</p>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/2026-itri-visit-briefing.jpg" alt="The ITRI delegation listening to our lab's research briefing" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">Smart healthcare research briefing</figcaption>
+      </figure>
+      <p class="mb-6 text-slate-700 text-justify">During the visit, our lab introduced its multimodal vision AI system architecture, explained how image analysis and smart sensing work together, and showcased research on smart care, rehabilitation assessment, and AI-based surgical instrument recognition. At the demonstration station, the team used instrument recognition as an example to explain how the equipment was set up and operated, showing visitors how the research prototype captures images and displays recognition results.</p>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/2026-itri-visit-demo.jpg" alt="Our lab team explaining how to operate the system at the demonstration station" class="w-full h-auto block" loading="lazy">
+        <figcaption class="px-4 py-3 text-sm text-slate-600 text-center">Live demonstration of a smart healthcare system</figcaption>
+      </figure>
+      <p class="mb-6 text-slate-700 text-justify">For the students involved in the research and development, the demonstration was also an opportunity to explain the system design and possible applications to an outside research team. Our lab hopes to use the smart healthcare demonstration site as a place for continued exchange with ITRI, exploring opportunities to validate the technology and collaborate so that our research can better address the needs of healthcare practice.</p>
+    `,
+  },
   {
     slug: "2026-kaohsiung-smart-healthcare-showcase",
     date: "2026.12.11",
