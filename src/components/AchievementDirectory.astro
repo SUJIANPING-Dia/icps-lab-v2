@@ -37,12 +37,12 @@ const panelItems = [
       <input id="search-input" type="search" aria-label={searchLabel} aria-controls="search-results"
         placeholder={en ? 'Search by category, paper title, author, year, or project…' : '搜尋分類、論文題目、作者、年度或合作計畫…'}
         class="min-w-0 w-full max-w-4xl rounded-2xl px-5 py-4 bg-white text-slate-900 focus-visible:outline-blue-400" />
-      <button id="clear-search" class="font-bold text-white" hidden>{en ? 'Clear' : '清除搜尋'}</button>
+      <button id="clear-search" class="shrink-0 font-bold text-white" hidden>{en ? 'Clear' : '清除搜尋'}</button>
     </div>
   </section>
   <main id="main-content" class="bg-gradient-to-br from-slate-50 via-white to-blue-50/40">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-16 grid lg:grid-cols-12 gap-8">
-      <aside class="lg:col-span-3">
+      <aside class="min-w-0 lg:col-span-3">
         <nav class="lg:sticky lg:top-8 rounded-3xl border bg-white p-4 shadow-sm" aria-label={en ? 'Achievement categories' : '成果分類'}>
           <h2 class="pb-3 text-sm font-bold text-blue-800">{en ? 'Browse by Category' : '依成果分類瀏覽'}</h2>
           <div class="flex gap-2 overflow-x-auto pb-1 lg:flex-col" id="tabs-container">
@@ -56,7 +56,7 @@ const panelItems = [
           </div>
         </nav>
       </aside>
-      <section class="min-w-0 lg:col-span-9" id="content-area">
+      <section class="min-w-0 [overflow-wrap:anywhere] lg:col-span-9" id="content-area">
         <div id="search-results" hidden>
           <h2 class="mb-4 text-lg font-bold" role="status" id="search-status"></h2>
           <ol class="space-y-3" id="result-list"></ol>
