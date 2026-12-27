@@ -16,6 +16,7 @@ export type NewsItem = {
 };
 
 export const englishNewsTitles: Record<string, string> = {
+  "2026-scholarly-index-wan-jung-chang": "Our Lab Advisor Prof. Wan-Jung Chang Named a 2026 Scholarly Index World Top 5% Scholar, Ranks 659th Worldwide in Context-Aware Activity Recognition",
   "2026-itri-smart-healthcare-base-visit": "ITRI Visits Our Lab's Smart Healthcare Demonstration Site",
   "2026-kaohsiung-smart-healthcare-showcase": "Our Lab Hosts Its First Smart Healthcare Showcase at Kaohsiung Industrial High School",
   "2026-vtca-best-presentation-awards": "Our Lab Presents 12 Papers and Wins Four Best Presentation Awards at VTCA 2026",
@@ -53,6 +54,7 @@ export const englishNewsTitles: Record<string, string> = {
   "2026-master-student-recruitment": "Master's Student Recruitment Announcement",
 };
 export const getEnglishNewsTag = (slug: string) => {
+  if (slug === "2026-scholarly-index-wan-jung-chang") return "Academic Honor";
   if (slug === "2026-itri-smart-healthcare-base-visit") return "Visit";
   if (slug === "2026-kaohsiung-smart-healthcare-showcase") return "Visit";
   if (slug === "2026-vtca-best-presentation-awards") return "Award";
@@ -133,6 +135,35 @@ export const prepareNewsContent = (content: string, lang: "zh" | "en", fallbackT
 };
 
 export const newsData: NewsItem[] = [
+  {
+    slug: "2026-scholarly-index-wan-jung-chang",
+    date: "2026.12.27",
+    tag: "學術榮譽",
+    tagTheme: "text-amber-800 bg-amber-50 border-amber-200",
+    title: "本實驗室指導教授張萬榮入選 2026 Scholarly Index 全球前 5% 學者，情境感知式活動辨識研究名列全球第 659 名",
+    img: "/images/2026-scholarly-index-top5.png",
+    imgAlt: "張萬榮教授入選 2026 年 Scholarly Index 全球前 5% 學者",
+    imgAltEn: "Prof. Wan-Jung Chang named a 2026 Scholarly Index World Top 5% Scholar",
+    hideCoverCaption: true,
+    content: `
+      <p class="text-base font-semibold text-slate-900 mb-4 text-justify">本實驗室指導教授張萬榮教授入選 2026 年 Scholarly Index「<strong>全球前 5% 學者</strong>」（World Top 5% Scholar），在「電腦科學與資訊科技」領域獲得國際學術肯定。這是張教授繼 2024 至 2026 年連續三年入選「全球前 2% 頂尖科學家」榜單後，再度傳來好消息。</p>
+      <p class="mb-6 text-slate-700 text-justify">在「情境感知式活動辨識系統」（Context-Aware Activity Recognition Systems）研究主題方面，Scholarly Index 依據 2021 至 2025 年的研究表現進行評比。張教授名列<strong>全球第 659 名</strong>，在該主題全球前 1,000 名的臺灣學者中<strong>排名第 9</strong>。</p>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/2026-scholarly-index-rank659.png" alt="Scholarly Index 情境感知式活動辨識系統研究排名：張萬榮教授名列全球第 659 名" class="w-full h-auto block" loading="lazy">
+      </figure>
+      <p class="mb-6 text-slate-700 text-justify">張教授表示，這份榮耀屬於一路並肩努力的研究夥伴、實驗室同學，以及來自產業界、學術界、研究機構與醫療院所的合作團隊。從提出研究問題、反覆驗證想法，到將研究成果帶進實際應用場域，每一步都仰賴團隊成員投入時間與心力。他也特別感謝所有夥伴長期以來的支持與付出。</p>
+      <p class="mb-6 text-slate-700 text-justify">展望 2027 年，本實驗室將持續與各領域夥伴合作，從產業與臨床照護現場的實際需求出發，讓同學有機會參與系統開發與實地驗證，並將使用者的回饋帶回實驗室，作為下一階段改進的方向。</p>
+    `,
+    contentEn: `
+      <p class="text-base font-semibold text-slate-900 mb-4 text-justify">Scholarly Index named our lab advisor, Prof. Wan-Jung Chang, a <strong>World Top 5% Scholar</strong> for 2026, recognizing his contributions to Computer Science and Information Technology. This international honor follows three consecutive years on the World's Top 2% Scientists list from 2024 to 2026.</p>
+      <p class="mb-6 text-slate-700 text-justify">Scholarly Index evaluated research on Context-Aware Activity Recognition Systems based on research performance from 2021 to 2025. Prof. Chang ranked <strong>659th worldwide</strong> and <strong>9th among scholars from Taiwan</strong> who placed in the global top 1,000 in this research area.</p>
+      <figure class="max-w-3xl mx-auto mb-6 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        <img src="/images/2026-scholarly-index-rank659.png" alt="Scholarly Index ranks Prof. Wan-Jung Chang 659th worldwide in Context-Aware Activity Recognition Systems" class="w-full h-auto block" loading="lazy">
+      </figure>
+      <p class="mb-6 text-slate-700 text-justify">Prof. Chang said the honor belongs to the research partners and students who have worked alongside him, as well as collaborating teams from industry, academia, research institutes, and healthcare institutions. Every step, from framing research questions and repeatedly testing ideas to putting the results into practice, has depended on the time and effort of the entire team. He especially thanked all his partners for their longstanding support and dedication.</p>
+      <p class="mb-6 text-slate-700 text-justify">In 2027, our lab will continue working with partners across disciplines, starting with practical needs in industry and clinical care. Students will have opportunities to develop systems, test them in the field, and bring user feedback back to the lab to guide the next round of improvements.</p>
+    `,
+  },
   {
     slug: "2026-itri-smart-healthcare-base-visit",
     date: "2026.12.21",
