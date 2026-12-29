@@ -16,6 +16,7 @@ export type NewsItem = {
 };
 
 export const englishNewsTitles: Record<string, string> = {
+  "2026-national-innovation-award-ai-ar": "Our Lab Wins the 23rd National Innovation Award for the AI-AR Smart Neurotology System Developed with YunTech and Kaohsiung Chang Gung Memorial Hospital",
   "2026-scholarly-index-wan-jung-chang": "Our Lab Advisor Prof. Wan-Jung Chang Named a 2026 Scholarly Index World Top 5% Scholar, Ranks 659th Worldwide in Context-Aware Activity Recognition",
   "2026-itri-smart-healthcare-base-visit": "ITRI Visits Our Lab's Smart Healthcare Demonstration Site",
   "2026-kaohsiung-smart-healthcare-showcase": "Our Lab Hosts Its First Smart Healthcare Showcase at Kaohsiung Industrial High School",
@@ -54,6 +55,7 @@ export const englishNewsTitles: Record<string, string> = {
   "2026-master-student-recruitment": "Master's Student Recruitment Announcement",
 };
 export const getEnglishNewsTag = (slug: string) => {
+  if (slug === "2026-national-innovation-award-ai-ar") return "Award";
   if (slug === "2026-scholarly-index-wan-jung-chang") return "Academic Honor";
   if (slug === "2026-itri-smart-healthcare-base-visit") return "Visit";
   if (slug === "2026-kaohsiung-smart-healthcare-showcase") return "Visit";
@@ -135,6 +137,28 @@ export const prepareNewsContent = (content: string, lang: "zh" | "en", fallbackT
 };
 
 export const newsData: NewsItem[] = [
+  {
+    slug: "2026-national-innovation-award-ai-ar",
+    date: "2026.12.29",
+    tag: "學術榮譽",
+    tagTheme: "text-amber-800 bg-amber-50 border-amber-200",
+    title: "本實驗室與雲科大、高雄長庚攜手研發「AI-AR 智慧神經耳科系統」，榮獲第 23 屆國家新創獎",
+    img: "/images/2026-national-innovation-award-ai-ar.jpg",
+    imgAlt: "研究團隊於第 23 屆國家新創獎頒獎典禮現場合影。",
+    imgAltEn: "The research team poses for a group photo at the 23rd National Innovation Award ceremony.",
+    content: `
+      <p class="text-base font-semibold text-slate-900 mb-4 text-justify">本實驗室指導教授張萬榮教授與國立雲林科技大學陳銘哲教授、高雄長庚紀念醫院吳靖農醫師共同研發的「AI-AR 智慧神經耳科系統」，榮獲第 23 屆國家新創獎。頒獎典禮於 2026 年 12 月 29 日在台北漢來大飯店舉行。這是張萬榮教授與陳銘哲教授自 2021 年以來，第四度以共同研發的成果獲得國家新創獎。</p>
+      <p class="mb-6 text-slate-700 text-justify">這次獲獎的研究聚焦於眩暈患者的臨床評估。團隊將人工智慧（AI）、擴增實境（AR）與眼球追蹤技術整合至佐臻股份有限公司的智慧眼鏡，讓醫師在檢查過程中能透過眼鏡取得患者的眼球運動資訊，作為評估眩暈症狀與輔助診斷的參考。</p>
+      <p class="mb-6 text-slate-700 text-justify">回顧兩位教授的合作歷程，從任教於南臺科技大學時期便攜手投入研究。2021 年，兩人以「人工智慧義肢手臂」及「智慧防跌照明暨警示系統」兩項作品獲獎；2023 年，再以「智能膳魔師－數位恆溫腹膜透析液監控裝置」獲得肯定。如今兩人分別任教於高科大與雲科大，仍持續帶領學生共同研發，今年更將合作範圍拓展至神經耳科，累積四項獲獎成果。</p>
+      <p class="mb-6 text-slate-700 text-justify">張萬榮教授特別感謝一路合作的醫療團隊、教授與實驗室同學。對團隊而言，最令人振奮的，是有機會把實驗室裡的研究想法帶到醫療現場，與第一線醫師一起探討，如何讓技術真正幫上臨床照護的忙。</p>
+    `,
+    contentEn: `
+      <p class="text-base font-semibold text-slate-900 mb-4 text-justify">The AI-AR Smart Neurotology System won the 23rd National Innovation Award. Our lab advisor, Prof. Wan-Jung Chang, developed the system with Prof. Ming-Che Chen of National Yunlin University of Science and Technology and Dr. Ching-Nung Wu of Kaohsiung Chang Gung Memorial Hospital. The award ceremony took place at the Grand HiLai Taipei on December 29, 2026. This is the fourth National Innovation Award that Prof. Chang and Prof. Chen have received for their joint research since 2021.</p>
+      <p class="mb-6 text-slate-700 text-justify">The award-winning research focuses on the clinical assessment of patients with vertigo. The team integrated artificial intelligence (AI), augmented reality (AR), and eye tracking into smart glasses made by Jorjin Technologies. During an examination, physicians can use the glasses to obtain data on a patient's eye movements to help assess vertigo symptoms and guide diagnosis.</p>
+      <p class="mb-6 text-slate-700 text-justify">The two professors began collaborating when they both taught at Southern Taiwan University of Science and Technology. In 2021, they won awards for two projects: “AI Prosthetic Arm” and “Smart Fall Prevention Lighting and Alert System.” In 2023, they received another award for “Smart Thermos: A Digital Device for Monitoring Peritoneal Dialysis Fluid at a Constant Temperature.” Prof. Chang now teaches at National Kaohsiung University of Science and Technology and Prof. Chen at National Yunlin University of Science and Technology. They continue to lead joint research projects with their students. This year, they expanded their collaboration into neurotology, bringing their total to four award-winning projects.</p>
+      <p class="mb-6 text-slate-700 text-justify">Prof. Chang expressed special thanks to the medical team, faculty members, and lab students who have worked with him over the years. For the team, the most exciting part is the chance to bring ideas from the lab into the clinic and explore with frontline physicians how the technology can help them care for patients.</p>
+    `,
+  },
   {
     slug: "2026-scholarly-index-wan-jung-chang",
     date: "2026.12.27",
