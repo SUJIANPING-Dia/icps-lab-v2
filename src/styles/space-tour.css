@@ -1,8 +1,14 @@
 /* One shared surface for the room and each exhibit. */
 .tour, .space-login {
-  --ink: #132a37;
-  --teal: #006c68;
-  --line: #dbe4e6;
+  --ink: #0f172a;
+  /* Match the site navigation's Tailwind blue palette. */
+  --tour-accent: #1e40af;
+  --tour-accent-deep: #1e3a8a;
+  --tour-accent-soft: #eff6ff;
+  --tour-accent-tint: #dbeafe;
+  --tour-accent-light: #bfdbfe;
+  --tour-focus: #2563eb;
+  --line: #e2e8f0;
   color: var(--ink);
   font-size: 15px;
 }
@@ -14,26 +20,26 @@
   transition: color .18s, background-color .18s;
 }
 .tour :is(button, summary, a, canvas):focus-visible, .space-login :focus-visible {
-  outline: 3px solid #17c8bf; outline-offset: -3px;
+  outline: 3px solid var(--tour-focus); outline-offset: -3px;
 }
 .tour-heading, .tour-foot, .tour-location, .tour-kicker, .tour-bottom, .tour-hud, .detail-paging, .tour-dialog header {
   display: flex; justify-content: space-between; align-items: center; gap: 1rem;
 }
 .tour-heading { padding: clamp(16px, 2.6vh, 32px) 4px; }
 .tour h1 { font-size: clamp(1.65rem, 2.55vw, 2.65rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.18; }
-.tour-kicker { justify-content: start; gap: 7px; color: var(--teal); letter-spacing: .13em; font-weight: 700; font-size: 13px; margin-bottom: 7px; }
+.tour-kicker { justify-content: start; gap: 7px; color: var(--tour-accent); letter-spacing: .13em; font-weight: 700; font-size: 13px; margin-bottom: 7px; }
 .tour-kicker svg { width: 17px; }
-.tour-location { align-items: flex-start; font-size: 13px; gap: 7px; color: #54666d; }
-.tour-location svg { flex-shrink: 0; color: var(--teal); }
+.tour-location { align-items: flex-start; font-size: 13px; gap: 7px; color: #475569; }
+.tour-location svg { flex-shrink: 0; color: var(--tour-accent); }
 .tour-location > div { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .tour-location address { font-style: normal; }
 .tour-frame {
   isolation: isolate; display: flex; position: relative; height: clamp(380px, calc(100svh - 235px), 940px);
-  border-radius: 18px; overflow: hidden; background: #f2f5f5; box-shadow: 0 10px 30px #1332370d;
+  border-radius: 18px; overflow: hidden; background: #f1f5f9; box-shadow: 0 10px 30px #0f172a0d;
 }
 .tour-frame.expanded { position: fixed; inset: 0; z-index: 1000; height: 100dvh; border-radius: 0; }
 html:has(.tour-frame.expanded), html:has(.tour-dialog[open]) { overflow: hidden; }
-.space-stage { flex: 1; min-width: 0; position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 37%, #fafbf9, #d0dcde); }
+.space-stage { flex: 1; min-width: 0; position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 37%, #f8fafc, #cbd5e1); }
 .space-stage canvas, .exhibit-markers, .space-status {
   position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block;
 }
@@ -41,24 +47,24 @@ html:has(.tour-frame.expanded), html:has(.tour-dialog[open]) { overflow: hidden;
 #room-canvas.is-dragging { cursor: grabbing; }
 .tour [data-mode="layout"] #room-canvas { cursor: move; }
 #layout-overlay, .exhibit-markers, .tour-bottom, .tour-hud { pointer-events: none; }
-.space-status { display: grid; place-items: center; padding: 30px; text-align: center; background: #e9eeee; font-weight: 600; }
+.space-status { display: grid; place-items: center; padding: 30px; text-align: center; background: #e2e8f0; font-weight: 600; }
 .space-warning { position: absolute; top: 14px; left: 12px; max-width: 65%; padding: 8px; background: #fff3d9; color: #7f2617; }
 .tour-hud, .tour-bottom { position: absolute; inset-inline: 0; padding: clamp(14px, 2vw, 30px); }
 .tour-hud { top: 0; align-items: flex-start; z-index: 1; }
 .tour-hud:has(details[open]) + .tour-bottom { visibility: hidden; }
-.tour-bottom { bottom: 0; background: linear-gradient(0, #0a181f94, transparent); padding-top: 75px; }
+.tour-bottom { bottom: 0; background: linear-gradient(0, #0f172a94, transparent); padding-top: 75px; }
 .tour-hud > *, .tour-bottom button, .tour .exhibit-marker { pointer-events: auto; }
 .tour .glass {
   display: flex; align-items: center; gap: 0; border-radius: 10px;
-  background: rgb(14 30 37 / 76%); color: #fff; backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px #ffffff30;
+  background: rgb(15 23 42 / 76%); color: #fff; backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px #ffffff30;
 }
 .tour summary.glass, .tour #equipment-exit { gap: 10px; font-size: 14px; padding: 0 15px; list-style: none; }
 .tour summary::-webkit-details-marker { display: none; }
 .tour summary svg:last-child { width: 15px; margin-left: 4px; }
 .tour details[open] summary svg:last-child { transform: rotate(180deg); }
-.view-list { position: absolute; max-height: calc(100svh - 88px); overflow: auto; overscroll-behavior: contain; display: grid; min-width: 180px; margin-top: 8px; background: white; padding: 6px; border-radius: 12px; box-shadow: 0 10px 38px #0d242e38; }
+.view-list { position: absolute; max-height: calc(100svh - 88px); overflow: auto; overscroll-behavior: contain; display: grid; min-width: 180px; margin-top: 8px; background: white; padding: 6px; border-radius: 12px; box-shadow: 0 10px 38px #0f172a38; }
 .view-list button { justify-content: space-between; border-radius: 6px; padding: 0 12px; font-size: 14px; }
-.view-list button[aria-pressed=true] { color: var(--teal); background: #e7f6f3; }
+.view-list button[aria-pressed=true] { color: var(--tour-accent); background: var(--tour-accent-tint); }
 .view-list button[aria-pressed=true]::after { content: "✓"; }
 .tour-options { overflow: hidden; margin-left: auto; }
 .tour-options button+button { border-left: 1px solid #ffffff30; }
@@ -68,43 +74,43 @@ html:has(.tour-frame.expanded), html:has(.tour-dialog[open]) { overflow: hidden;
 #touch-hint { display: none; }
 @media (pointer: coarse) { #touch-hint { display: inline; } #pointer-hint { display: none; } }
 .tour .tour-catalogue { flex-shrink: 0; background: white; border-radius: 10px; min-height: 48px; padding: 0 17px; white-space: nowrap; box-shadow: 0 3px 12px #0001; }
-.tour-catalogue span { border-left: 1px solid var(--line); padding-left: 11px; margin-left: 3px; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--teal); }
+.tour-catalogue span { border-left: 1px solid var(--line); padding-left: 11px; margin-left: 3px; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--tour-accent); }
 .tour .exhibit-marker { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); border-radius: 50%; }
 .exhibit-marker span {
   display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%;
-  color: #12313b; background: white; box-shadow: 0 0 0 3px #15383d38, 0 3px 10px #10232744;
+  color: var(--tour-accent); background: white; box-shadow: 0 0 0 3px #1e40af38, 0 3px 10px #0f172a44;
   font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
   transition: transform .18s, color .18s, background .18s;
 }
-.exhibit-marker:is(:hover,:focus-visible) span, [data-mode=top] .exhibit-marker span { background: var(--teal); color: white; box-shadow: 0 0 0 2px white, 0 4px 12px #10232733; }
+.exhibit-marker:is(:hover,:focus-visible) span, [data-mode=top] .exhibit-marker span { background: var(--tour-accent); color: white; box-shadow: 0 0 0 2px white, 0 4px 12px #0f172a33; }
 .exhibit-marker:is(:hover,:focus-visible) span { transform: scale(1.13); }
 .tour-foot { margin: 10px 4px 0; }
-.tour-foot button { flex: none; font-size: 13px; color: #54666d; font-weight: 500; }
-.tour-frame[data-mode=inspect] .space-stage { background: radial-gradient(ellipse at 50% 32%, #fff, #e1e9eb); }
+.tour-foot button { flex: none; font-size: 13px; color: #475569; font-weight: 500; }
+.tour-frame[data-mode=inspect] .space-stage { background: radial-gradient(ellipse at 50% 32%, #fff, #e2e8f0); }
 .tour-frame:is([data-mode=inspect],[data-mode=top],[data-mode=orbit],[data-mode=layout]) .tour-bottom { background: none; padding-top: 0; }
 .tour-frame:is([data-mode=inspect],[data-mode=top],[data-mode=orbit],[data-mode=layout]) #view-hint {
-  color: #263f4c; text-shadow: 0 0 4px white;
+  color: #334155; text-shadow: 0 0 4px white;
 }
 #work-detail { display: flex; flex-direction: column; background: white; width: clamp(320px, 29vw, 440px); border: 1px solid var(--line); border-radius: inherit; border-start-start-radius: 0; border-end-start-radius: 0; }
 .detail-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: clamp(20px, 2.2vw, 40px); margin-block: auto; }
 .tour h2 { font-size: clamp(1.3rem, 1.72vw, 1.8rem); font-weight: 800; line-height: 1.35; }
 #work-description { line-height: 1.8; margin: 15px 0 20px; }
 #work-figure { width: 100%; height: min(21vh, 220px); object-fit: contain; border-radius: 6px; }
-#work-caption { margin: 7px 0 14px; color: #54666d; font-size: 13px; }
-#open-poster { padding: 0 15px; border-radius: 8px; background: var(--teal); color: white; font-size: 14px; }
+#work-caption { margin: 7px 0 14px; color: #475569; font-size: 13px; }
+#open-poster { padding: 0 15px; border-radius: 8px; background: var(--tour-accent); color: white; font-size: 14px; }
 .detail-paging { border-top: 1px solid var(--line); padding: 6px 16px; }
 .detail-paging button { border-radius: 8px; font-variant-numeric: tabular-nums; }
-.tour-dialog, .space-login { margin: auto; border: 0; border-radius: 18px; background: white; color: var(--ink); width: min(510px, 94vw); max-height: 90dvh; overscroll-behavior: contain; box-shadow: 0 25px 80px #0a212e40; }
-.tour-dialog::backdrop, .space-login::backdrop { background: #08182088; backdrop-filter: blur(4px); }
+.tour-dialog, .space-login { margin: auto; border: 0; border-radius: 18px; background: white; color: var(--ink); width: min(510px, 94vw); max-height: 90dvh; overscroll-behavior: contain; box-shadow: 0 25px 80px #0f172a40; }
+.tour-dialog::backdrop, .space-login::backdrop { background: #0f172a88; backdrop-filter: blur(4px); }
 .tour-dialog header { position: sticky; top: 0; padding: 10px 18px 10px 26px; background: white; border-bottom: 1px solid var(--line); }
 .tour-dialog header button { border-radius: 50%; }
 .tour-dialog h2 { font-size: 20px; }
-.tour-dialog ol button { width: 100%; text-align: left; justify-content: start; gap: 17px; padding: 12px 26px; border-bottom: 1px solid #edf1f3; }
-.tour-dialog ol span { color: var(--teal); font-weight: 700; font-variant-numeric: tabular-nums; }
+.tour-dialog ol button { width: 100%; text-align: left; justify-content: start; gap: 17px; padding: 12px 26px; border-bottom: 1px solid #f1f5f9; }
+.tour-dialog ol span { color: var(--tour-accent); font-weight: 700; font-variant-numeric: tabular-nums; }
 .tour-dialog ol svg { margin-left: auto; flex-shrink: 0; width: 16px; }
-.tour-dialog small { display: block; color: #54666d; font-weight: 500; }
+.tour-dialog small { display: block; color: #475569; font-weight: 500; }
 #poster { width: min(820px, 96vw); }
-#poster a { color: var(--teal); font-weight: 700; }
+#poster a { color: var(--tour-accent); font-weight: 700; }
 #poster img { width: 100%; }
 .space-login { padding: 28px; }
 .space-login h2 { font-size: 21px; font-weight: bold; }
@@ -112,14 +118,14 @@ html:has(.tour-frame.expanded), html:has(.tour-dialog[open]) { overflow: hidden;
 .space-login input { width: 100%; margin-top: 6px; }
 .space-editor, .space-actions, .space-field { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .space-editor { margin-bottom: 12px; }
-.space-editor :is(button,input,select), .space-login :is(button,input) { min-height: 42px; padding: 6px 12px; border: 1px solid #bdcbcd; border-radius: 7px; font-size: 14px; }
+.space-editor :is(button,input,select), .space-login :is(button,input) { min-height: 42px; padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 14px; }
 .space-editor button:disabled { opacity: .45; cursor: default; }
-.space-editor .primary-button, .space-login .primary-button { color: white; background-color: var(--teal); }
+.space-editor .primary-button, .space-login .primary-button { color: white; background-color: var(--tour-accent); }
 #layout-angle { width: 90px; }
 #editor-login-error, #layout-message[data-kind=error] { color: #a21d16; }
 @media (hover: hover) {
-  .tour :is(.view-list button, .tour-dialog button, .tour-catalogue, .detail-paging button):hover { background: #edf7f5; color: var(--teal); }
-  .tour :is(button.glass, summary.glass, .glass button, #open-poster):hover { background: #153b45; }
+  .tour :is(.view-list button, .tour-dialog button, .tour-catalogue, .detail-paging button):hover { background: var(--tour-accent-soft); color: var(--tour-accent); }
+  .tour :is(button.glass, summary.glass, .glass button, #open-poster):hover { background: var(--tour-accent-deep); }
 }
 @media (max-width: 760px) {
   .tour { width: calc(100% - 28px); }
@@ -175,10 +181,10 @@ html:has(.tour-frame.expanded), html:has(.tour-dialog[open]) { overflow: hidden;
   display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; padding: 12px;
   margin-top: 4px; border-top: 1px solid var(--line);
 }
-.view-markers input { width: 16px; height: 16px; accent-color: var(--teal); }
+.view-markers input { width: 16px; height: 16px; accent-color: var(--tour-accent); }
 @media (max-width: 760px) {
-  .tour-frame:is([data-mode=orbit],[data-mode=top]) #view-hint { color: #213b42; padding: 5px 7px; background: #ffffffe0; border-radius: 7px; }
-  .tour-frame[data-mode=layout] #view-hint { color: #213b42; padding: 5px 7px; background: #ffffffe0; border-radius: 7px; }
+  .tour-frame:is([data-mode=orbit],[data-mode=top]) #view-hint { color: #334155; padding: 5px 7px; background: #ffffffe0; border-radius: 7px; }
+  .tour-frame[data-mode=layout] #view-hint { color: #334155; padding: 5px 7px; background: #ffffffe0; border-radius: 7px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .tour-dialog[open], .view-list, #work-detail:not([hidden]) { animation: tour-in .21s ease-out; }
@@ -192,8 +198,8 @@ html:has(.tour-frame.expanded), html:has(.tour-dialog[open]) { overflow: hidden;
   grid-template: repeat(3, var(--key)) / repeat(3, var(--key));
   place-items: center;
   border-radius: 50%;
-  background: rgb(12 32 40 / 76%);
-  box-shadow: inset 0 0 0 1px #ffffff57, 0 4px 16px #07151c26;
+  background: rgb(15 23 42 / 76%);
+  box-shadow: inset 0 0 0 1px #ffffff57, 0 4px 16px #0f172a26;
   backdrop-filter: blur(12px);
   color: white;
   pointer-events: auto;
@@ -207,7 +213,7 @@ html:has(.tour-frame.expanded), html:has(.tour-dialog[open]) { overflow: hidden;
 }
 #walk-pad span {
   grid-area: 2 / 2;
-  color: #9ff8e8;
+  color: var(--tour-accent-light);
 }
 #walk-pad button {
   height: 100%;
@@ -226,11 +232,11 @@ html:has(.tour-frame.expanded), html:has(.tour-dialog[open]) { overflow: hidden;
 #walk-pad [data-walk=left] svg { transform: rotate(-90deg); }
 #walk-pad [data-walk=right] svg { transform: rotate(90deg); }
 #walk-pad [data-walk=backward] svg { transform: rotate(180deg); }
-#walk-pad:not(.used) [data-walk=forward] { background-color: #c6fff3; color: #003f41; }
+#walk-pad:where(:not(.used)) [data-walk=forward] { background-color: var(--tour-accent-light); color: var(--tour-accent-deep); }
 @media (hover: hover) {
-  #walk-pad button:hover { background-color: #e6fffa; color: #003f41; }
+  #walk-pad button:hover { background-color: var(--tour-accent-tint); color: var(--tour-accent-deep); }
 }
-#walk-pad button:is(:active, .is-active) { background-color: #007c76; color: white; transition: none; }
+#walk-pad button:is(:active, .is-active) { background-color: var(--tour-accent); color: white; transition: none; }
 @media (prefers-reduced-motion: no-preference) {
   #walk-pad:not(.used) [data-walk=forward] svg { animation: invite-walk 1.1s ease-in-out .55s 2; }
   @keyframes invite-walk { 50% { transform: translateY(-3px); } }
@@ -240,7 +246,7 @@ html:has(.tour-frame.expanded), html:has(.tour-dialog[open]) { overflow: hidden;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  background: linear-gradient(0deg, #09191fe0, transparent);
+  background: linear-gradient(0deg, #0f172ae0, transparent);
   padding-top: 42px;
 }
 [data-mode=indoor] #view-hint { display: block; font-size: 14px; line-height: 1.55; }
@@ -260,7 +266,7 @@ html:has(.tour-frame.expanded), html:has(.tour-dialog[open]) { overflow: hidden;
     grid-template-rows: 1fr auto;
     row-gap: 8px;
     padding-top: 60px;
-    background: linear-gradient(0deg, #07161de0, #07161d8c 54%, transparent);
+    background: linear-gradient(0deg, #0f172ae0, #0f172a8c 54%, transparent);
   }
   #walk-pad { grid-row: 1 / 3; }
   [data-mode=indoor] #view-hint { text-align: right; align-self: end; text-wrap: balance; }

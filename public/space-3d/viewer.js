@@ -252,6 +252,7 @@ function startViewer() {
   const counter = layoutItems.get('counter').object;
   const counterStart = { position: counter.position.clone(), yaw: counter.rotation.y };
   const overlayContext = layoutUI.overlay.getContext('2d');
+  const selectionOutlineColor = getComputedStyle(stage).getPropertyValue('--tour-accent').trim() || '#1e40af';
   for (const { id, label } of placement.items) layoutUI.item.add(new Option(label, id));
 
   const ground = new THREE.Mesh(
@@ -504,7 +505,7 @@ function startViewer() {
       overlayContext.strokeStyle = '#ffffff';
       overlayContext.lineWidth = id === selection ? 5.5 : 4;
       overlayContext.stroke();
-      overlayContext.strokeStyle = warnings.has(id) ? '#b6262d' : '#167167';
+      overlayContext.strokeStyle = warnings.has(id) ? '#b6262d' : selectionOutlineColor;
       overlayContext.lineWidth = id === selection ? 3 : 2.25;
       overlayContext.stroke();
     }
