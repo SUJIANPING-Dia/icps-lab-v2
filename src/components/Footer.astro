@@ -17,6 +17,7 @@ const subtitle = Astro.props.subtitle ?? (isEnglish ? "Intelligent Cyber-Physica
 const university = Astro.props.university ?? (isEnglish ? "National Kaohsiung University of Science and Technology (NKUST)" : "國立高雄科技大學 (NKUST)");
 const campus = Astro.props.campus ?? (isEnglish ? "NKUST Jiangong Campus" : "國立高雄科技大學 (建工校區)");
 const phone = Astro.props.phone ?? (isEnglish ? "+886-7-3814526 ext. 15672" : "07-3814526 分機 15672");
+const copyrightYear = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone: "Asia/Taipei" }).format();
 ---
 
 <footer class:list={["bg-[#0f172a] py-16 border-t border-slate-800 relative z-20", margin === "auto" ? "mt-auto" : "mt-12"]}>
@@ -39,7 +40,7 @@ const phone = Astro.props.phone ?? (isEnglish ? "+886-7-3814526 ext. 15672" : "0
   <div class="max-w-7xl mx-auto px-6 mt-12 pt-6 border-t border-slate-800 flex flex-col lg:flex-row justify-between items-center gap-6 lg:gap-4">
     <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
       <p class="text-xs text-slate-500 leading-normal">
-        &copy; 2026 <span class="italic font-['Times_New_Roman',_Times,_serif] text-[1.15em]">i</span>CPS Lab, National Kaohsiung University of Science and Technology.
+        &copy; <span data-copyright-year>{copyrightYear}</span> <span class="italic font-['Times_New_Roman',_Times,_serif] text-[1.15em]">i</span>CPS Lab, National Kaohsiung University of Science and Technology.
       </p>
       <p class="text-xs text-slate-500 hidden sm:block" aria-hidden="true">|</p>
       <p class="text-xs text-slate-500">All rights reserved.</p>
@@ -48,3 +49,28 @@ const phone = Astro.props.phone ?? (isEnglish ? "+886-7-3814526 ext. 15672" : "0
   </div>
 </footer>
 <LazyVideo />
+
+<script>
+  const taipeiYear = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone: "Asia/Taipei" });
+  const maxDelay = 7 * 24 * 60 * 60 * 1000;
+  let timer: number;
+
+  function refreshCopyrightYear() {
+    window.clearTimeout(timer);
+    const now = Date.now();
+    const year = taipeiYear.format(now);
+    document.querySelectorAll("[data-copyright-year]").forEach((element) => {
+      if (element.textContent !== year) element.textContent = year;
+    });
+
+    // Taipei midnight is UTC+8. Cap long waits to stay within the browser timer limit.
+    const nextNewYear = Date.UTC(Number(year) + 1, 0, 1, -8);
+    timer = window.setTimeout(refreshCopyrightYear, Math.min(nextNewYear - now, maxDelay));
+  }
+
+  refreshCopyrightYear();
+  window.addEventListener("pageshow", refreshCopyrightYear);
+  window.addEventListener("focus", refreshCopyrightYear);
+  document.addEventListener("visibilitychange", refreshCopyrightYear);
+  document.addEventListener("resume", refreshCopyrightYear);
+</script>
